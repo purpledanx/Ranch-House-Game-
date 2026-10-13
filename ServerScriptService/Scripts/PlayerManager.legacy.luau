@@ -7,14 +7,13 @@ local TeleportService = game:GetService("TeleportService")
 local ServerScriptService = game.ServerScriptService
 local ReplicatedStorage = game.ReplicatedStorage
 local ServerStorage = game.ServerStorage
-local GameStarted = ServerStorage.ServerValues.GameStarted
-local DataLoaded = ServerStorage.ServerValues.DataLoaded
 --Modules--
 --local GameServer = require(ServerScriptService.Modules.GameServer)
 local GhostManager = require(ServerScriptService.Modules.GhostManager)
 local DoorModule = require(ServerScriptService.Modules.DoorManager)
 local GhostDataModule = require(ServerScriptService.Modules.GhostDataModule)
 local Network = require(ReplicatedStorage.Modules.Util.Network)
+local ServerDataManager = require(ServerScriptService.ServerDataManager)
 
 --Variables--
 local PlayerColdBreathLoops = {}
@@ -24,18 +23,18 @@ local function ColdBreath(player: Player, lastRoomName, roomName)
 	
 	local character = player.Character or player.CharacterAdded:Wait()
 	local breathPart = character:WaitForChild("Head"):WaitForChild("BreathPart")
-	local roomValues = ServerStorage.ServerValues.RoomValues:FindFirstChild(roomName)
+	local freezingPath = {"RoomValues", roomName, "Freezing"}
 
 	if PlayerColdBreathLoops[player] then
 		task.cancel(PlayerColdBreathLoops[player])
 		PlayerColdBreathLoops[player] = nil
 	end
 
-	if roomValues and roomValues.Freezing.Value then
+	if ServerDataManager.GetValue(freezingPath) then
 		breathPart.Breath.Enabled = true
 
 		PlayerColdBreathLoops[player] = task.spawn(function()
-			while task.wait() and roomValues.Freezing.Value do
+			while task.wait() and ServerDataManager.GetValue(freezingPath) do
 				breathPart.Breath.Enabled = true
 				task.wait(0.5)
 				breathPart.Breath.Enabled = false

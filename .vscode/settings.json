@@ -1,5 +1,8 @@
 {
     "luau-lsp.sourcemap.enabled": true,
     "luau-lsp.sourcemap.autogenerate": false,
-    "luau-lsp.studioPlugin.enabled": true
+    "luau-lsp.studioPlugin.enabled": true,
+    "files.associations": {
+        "*.luau": "luau"
+    }
 }

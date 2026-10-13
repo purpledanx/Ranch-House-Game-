@@ -80,7 +80,7 @@ local Ghosts = {
 
 }
 
-local GhostValues = game.ServerStorage.ServerValues.GhostValues
+local ServerDataManager = require(script.Parent.Parent.ServerDataManager)
 
 function GhostData.GetGhostData()
 	return Ghost
@@ -96,9 +96,9 @@ function GhostData.SetUpGhostData()
 	Ghost["Room"] = roomNames[Random.new(os.time()):NextInteger(1,#roomNames)]
 	
 	for i,v in ipairs(Ghost["Evidence"]) do
-		GhostValues.Evidence["Evidence"..i].Value = v
+		ServerDataManager.SetValue({"GhostValues", "Evidence", "Evidence" .. i}, v)
 	end
-	GhostValues.Evidence.StartingRoom.Value = Ghost["Room"]
+	ServerDataManager.SetValue("GhostValues.Evidence.StartingRoom", Ghost["Room"])
 end
 
 GhostData.SetUpGhostData()

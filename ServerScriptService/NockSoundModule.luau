@@ -12,7 +12,7 @@ local function nockstart()
 		local timewait = math.random(60,180)
 		local soundnum = math.random(1,4)
 		print("waiting:"..timewait.."seconds")
-		wait(timewait)
+		task.wait(timewait)
 		if soundnum == 1 then
 			sound1:Play()
 		elseif soundnum == 2 then

@@ -57,8 +57,6 @@ local CameraBlurInfo = TweenInfo.new(0.25, Enum.EasingStyle.Sine, Enum.EasingDir
 
 local Player = Players.LocalPlayer
 local Character = Player.Character or Player.CharacterAdded:Wait()
-local Mouse = Player:GetMouse()
-Mouse.Icon = "http://www.roblox.com/asset/?id=9947313248"
 local Neck = Character.Head:FindFirstChild("Neck", true)
 local Humanoid = Character:FindFirstChildOfClass("Humanoid")
 local HumanoidRootPart = Character:FindFirstChild("HumanoidRootPart")

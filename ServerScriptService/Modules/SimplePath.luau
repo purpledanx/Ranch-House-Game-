@@ -50,8 +50,6 @@ type ObjectMeta = {
 	_status: string;
 	_t: number;
 	_position: Position;
-	_IdleAnim: AnimationTrack;
-	_WalkAnim: AnimationTrack;
 }
 
 local Path = {
@@ -192,12 +190,6 @@ local function moveToFinished(self, reached)
 		self._status = Path.StatusType.Idle
 		self._visualWaypoints = destroyVisualWaypoints(self._visualWaypoints)
 		self._events.Reached:Fire(self._agent, self._waypoints[self._currentWaypoint])
-		if self._WalkAnim.IsPlaying then
-			self._WalkAnim:Stop()
-		end
-		if not self._IdleAnim.IsPlaying then
-			self._IdleAnim:Play()
-		end
 	else --Target unreachable
 		disconnectMoveConnection(self)
 		self._status = Path.StatusType.Idle
@@ -236,9 +228,6 @@ function Path.new(agent:Model, agentParameters, override)
 		output(error, "Pathfinding agent must be a valid Model Instance with a set PrimaryPart.")
 	end
 	
-	local animator = agent:FindFirstChildOfClass("Humanoid"):FindFirstChildOfClass("Animator")
-	local AnimationClipProvider = game:GetService("AnimationClipProvider")
-	
 	local self = setmetatable({
 		_settings = override or DEFAULT_SETTINGS;
 		_events = {
@@ -257,8 +246,6 @@ function Path.new(agent:Model, agentParameters, override)
 			_last = Vector3.new();
 			_count = 0;
 		};
-		_IdleAnim = animator:LoadAnimation(script:WaitForChild("Idle")),
-		_WalkAnim = animator:LoadAnimation(script:WaitForChild("Walk")),
 	}, PathObject)
 	
 	self._events.Reached.Name = "Reached"
@@ -305,13 +292,6 @@ end
 function PathObject:Stop()
 	local self: ObjectMeta = self
 
-	if self.__WalkAnim.IsPlaying then
-		self.__WalkAnim:Stop()
-	end
-	if not self._IdleAnim.IsPlaying then
-		self._IdleAnim:Play()
-	end
-
 	if not self._humanoid then
 		output(error, "Attempt to call Path:Stop() on a non-humanoid.")
 		return
@@ -330,18 +310,6 @@ end
 
 function PathObject:Run(target:Vector3|BasePart)
 	local self: ObjectMeta = self
-	local animator = self._agent:FindFirstChildOfClass("Humanoid"):FindFirstChildOfClass("Animator")
-	local tracks = animator:GetPlayingAnimationTracks()
-	for i,v:AnimationTrack in ipairs(tracks) do
-		if v.Name == "Walk" then
-			self._WalkAnim = v
-		end
-		if v.Name == "Idle" then
-			self._IdleAnim = v
-		end
-	end
-
-
 	--Non-humanoid handle case
 	if not target and not self._humanoid and self._target then
 		moveToFinished(self, true)
@@ -407,13 +375,6 @@ function PathObject:Run(target:Vector3|BasePart)
 	end))
 
 
-	if not self._WalkAnim.IsPlaying then
-		self._WalkAnim:Play()
-	end
-	if self._IdleAnim.IsPlaying then
-		self._IdleAnim:Stop()
-	end
-	
 	--Begin pathfinding
 	if self._humanoid then
 		self._humanoid:MoveTo(self._waypoints[self._currentWaypoint].Position)

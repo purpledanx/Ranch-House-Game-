@@ -10,6 +10,7 @@ Realistic Sound System — quick setup
 - SoundRoomBoundary = true on a wall/Model requires doorway routes; leave unset
   on open partitions.
 - Script attributes: OcclusionDebug toggles logs; OcclusionDebugSound filters by name.
+- MicroProfiler: search for RealisticSound/ labels to inspect client processing.
 - Tune response, caching and budgets in SETTINGS below.
 ]=]
 
@@ -549,12 +550,14 @@ local function runBatch()
 		end)
 
 		if not stopped then
+			debug.profilebegin("RealisticSound/AcceptResults")
 			for index, request in ipairs(requests) do
 				local value = ok and results and results[index]
 				accept(request, ok and unpackResult(value) or {
 					error = tostring(results),
 				})
 			end
+			debug.profileend()
 
 			if not ok then
 				-- Do not accumulate queued jobs after a scheduler setup failure.
@@ -817,6 +820,7 @@ connect(RunService.Heartbeat, function(dt)
 	if stopped then
 		return
 	end
+	debug.profilebegin("RealisticSound/Heartbeat")
 	now = now + dt
 	local sampledFrameTime = math.min(dt, SETTINGS.Performance.MaximumFrameSampleSeconds)
 	frameTime = frameTime + (sampledFrameTime - frameTime) * SETTINGS.Performance.FrameTimeSmoothingWeight
@@ -828,6 +832,7 @@ connect(RunService.Heartbeat, function(dt)
 	end
 	maintenanceElapsed = maintenanceElapsed + dt
 	if maintenanceElapsed >= SETTINGS.Cache.MaintenanceIntervalSeconds then
+		debug.profilebegin("RealisticSound/Maintenance")
 		maintenanceElapsed = 0
 		rebuildFilter()
 		for key, entry in pairs(cache) do
@@ -835,6 +840,7 @@ connect(RunService.Heartbeat, function(dt)
 				cache[key] = nil
 			end
 		end
+		debug.profileend()
 	end
 
 	scanElapsed = scanElapsed + dt
@@ -842,7 +848,9 @@ connect(RunService.Heartbeat, function(dt)
 	local updateInterval = getUpdateInterval()
 	if scanElapsed >= updateInterval then
 		scanElapsed = 0
+		debug.profilebegin("RealisticSound/ScanSources")
 		scan(listener)
+		debug.profileend()
 	end
 
 	-- A completed batch need not wait for another full source scan. Keep a
@@ -850,14 +858,19 @@ connect(RunService.Heartbeat, function(dt)
 	dispatchElapsed = dispatchElapsed + dt
 	if not batchRunning and dispatchElapsed >= updateInterval then
 		dispatchElapsed = 0
+		debug.profilebegin("RealisticSound/Schedule")
 		schedule(listener)
+		debug.profileend()
 	end
 
+	debug.profilebegin("RealisticSound/UpdateAudio")
 	local volumeAlpha = 1 - math.exp(-dt / SETTINGS.Response.VolumeSeconds)
 	local muffleAlpha = 1 - math.exp(-dt / SETTINGS.Response.MuffleSeconds)
 	for object, record in pairs(records) do
 		updateRecord(object, record, listener, volumeAlpha, muffleAlpha)
 	end
+	debug.profileend()
+	debug.profileend()
 end)
 
 -- Shutdown.

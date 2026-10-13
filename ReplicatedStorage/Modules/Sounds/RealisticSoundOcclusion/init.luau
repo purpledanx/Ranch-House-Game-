@@ -100,25 +100,51 @@ end
 -- Models named DoorFrame/Doorway are supported automatically. Other layouts
 -- can mark a Model, Part or Attachment at the opening with SoundPortal=true.
 local portalObjects, nextPortalRefresh = {}, 0
+local portalScan, portalScanIndex, portalScanRoot
+local pendingPortals = {}
+local PORTAL_SCAN_BUDGET = 256
 local function getPortals()
-	if os.clock() >= nextPortalRefresh then
-		nextPortalRefresh = os.clock() + 5
-		table.clear(portalObjects)
-		local root = workspace:FindFirstChild("House") or workspace
-		for _, object in ipairs(root:GetDescendants()) do
-			local marked = object:GetAttribute("SoundPortal")
-			local name = string.lower(object.Name):gsub("[%s_%-]", "")
-			if marked ~= false and (marked == true or (object:IsA("Model")
-				and (name:match("^doorframe%d*$") or name:match("^doorway%d*$")))) then
-				if object:IsA("Model") or object:IsA("BasePart") or object:IsA("Attachment") then
-					table.insert(portalObjects, object)
+	debug.profilebegin("RealisticSound/PortalDiscovery")
+	local root = workspace:FindFirstChild("House") or workspace
+	if root ~= portalScanRoot or (not portalScan and os.clock() >= nextPortalRefresh) then
+		-- Snapshot once, then bound attribute/name checks per occlusion job.
+		-- Keep the last complete list available while the next refresh is built.
+		debug.profilebegin("RealisticSound/PortalSnapshot")
+		portalScan = root:GetDescendants()
+		debug.profileend()
+		portalScanIndex, portalScanRoot = 1, root
+		pendingPortals = {}
+	end
+	if portalScan then
+		local last = math.min(#portalScan, portalScanIndex + PORTAL_SCAN_BUDGET - 1)
+		for index = portalScanIndex, last do
+			local object = portalScan[index]
+			local isModel = object:IsA("Model")
+			if object:IsDescendantOf(root) and (isModel or object:IsA("BasePart") or object:IsA("Attachment")) then
+				local marked = object:GetAttribute("SoundPortal")
+				local isPortal = marked == true
+				if marked ~= false and not isPortal and isModel then
+					local name = string.lower(object.Name):gsub("[%s_%-]", "")
+					isPortal = name:match("^doorframe%d*$") or name:match("^doorway%d*$")
+				end
+				if isPortal then
+					table.insert(pendingPortals, object)
 				end
 			end
 		end
+		portalScanIndex = last + 1
+		if portalScanIndex > #portalScan then
+			portalObjects = pendingPortals
+			pendingPortals = {}
+			portalScan = nil
+			nextPortalRefresh = os.clock() + 5
+		end
 	end
+	debug.profileend()
+	debug.profilebegin("RealisticSound/PortalGeometry")
 	local portals = {}
 	for _, object in ipairs(portalObjects) do
-		if object.Parent and object:GetAttribute("SoundPortal") ~= false then
+		if object:IsDescendantOf(root) and object:GetAttribute("SoundPortal") ~= false then
 			local cf, size
 			if object:IsA("Model") then
 				cf, size = object:GetBoundingBox()
@@ -134,6 +160,7 @@ local function getPortals()
 				depth = math.min(size.X, size.Z) * 0.5 + 0.2})
 		end
 	end
+	debug.profileend()
 	return portals
 end
 
@@ -152,7 +179,7 @@ local function canBendAround(part)
 end
 local function solve(job)
 	-- Roblox requires raycast-parameter writes in the serial phase, even when
-	-- each worker owns its own parameters. Query batches run serially; path
+	-- each worker owns its own paramdeters. Query batches run serially; path
 	-- acoustic mixing resumes in parallel after all bounded queries finish.
 	task.synchronize()
 	local params = RaycastParams.new()
@@ -164,6 +191,7 @@ local function solve(job)
 	local remaining = MAX_RAYS
 	local blockers, seen = {}, {}
 	local routeLabel = "direct"
+	
 	local function trace(origin, destination, stopAtWall, rayLimit)
 		local remainingFloor = math.max(0, remaining - (rayLimit or MAX_RAYS))
 		local delta = destination - origin
@@ -195,13 +223,17 @@ local function solve(job)
 			if remaining <= remainingFloor then return cappedResult() end
 			remaining = remaining - 1
 			params.FilterDescendantsInstances = excluded
+			debug.profilebegin("RealisticSound/RaycastForward")
 			local hit = workspace:Raycast(origin, delta, params)
+			debug.profileend()
 			if not hit then
 				-- A ray starting inside a wall can miss its containing surface.
 				-- Confirm apparent openings from the other endpoint as well.
 				if remaining <= remainingFloor then return cappedResult() end
 				remaining = remaining - 1
+				debug.profilebegin("RealisticSound/RaycastReverse")
 				hit = workspace:Raycast(destination, delta * -1, params)
+				debug.profileend()
 			end
 			if not hit then
 				return {low = amplitude(low), mid = amplitude(mid), high = amplitude(high), walls = walls, first = first, dominant = dominant}
@@ -250,7 +282,10 @@ local function solve(job)
 		return cappedResult()
 	end
 
+	-- Keep query scopes inside the serial phase, clear of synchronization yields.
+	debug.profilebegin("RealisticSound/TraceDirect")
 	local direct = trace(job.listener, job.source, false, MAX_DIRECT_RAYS)
+	debug.profileend()
 	local bestLow, bestMid, bestHigh = 0, 0, 0
 	local doorwayPosition, pathLength
 	local directRays = MAX_RAYS - remaining
@@ -263,6 +298,7 @@ local function solve(job)
 		routeReason = "transmission; no verified connected route"
 	end
 	if direct.first and job.probes > 0 and directDistance > 0.001 then
+		debug.profilebegin("RealisticSound/RouteSetup")
 		local nodes, edges, candidates = {}, {}, {}
 		local function addNode(position)
 			for index, node in ipairs(nodes) do
@@ -341,9 +377,11 @@ local function solve(job)
 		end
 		local portals = getPortals()
 		portalCount = #portals
+		for _, portal in ipairs(portals) do
+			portal.distance = (portal.center - job.listener).Magnitude + (portal.center - job.source).Magnitude
+		end
 		table.sort(portals, function(a, b)
-			return (a.center - job.listener).Magnitude + (a.center - job.source).Magnitude
-				< (b.center - job.listener).Magnitude + (b.center - job.source).Magnitude
+			return a.distance < b.distance
 		end)
 		local openings = {}
 		for index = 1, math.min(#portals, SEARCH.MaxPortals) do
@@ -375,6 +413,7 @@ local function solve(job)
 		connectOpenings({1}, {}, 0)
 		edges[1][2], edges[2][1] = {clear = false, hit = direct.first}, {clear = false, hit = direct.first}
 		enqueue({1, 2}, 0, 1)
+		debug.profileend()
 		-- Bounded best-first refinement of complete paths. Only a failed segment
 		-- branches; verified segments are reused across candidates within this job.
 		local function candidateScore(candidate)
@@ -392,9 +431,15 @@ local function solve(job)
 		for _ = 1, SEARCH.MaxIterations do
 			if #candidates == 0 then break end
 			local best = 1
+			local bestScore = candidateScore(candidates[best])
 			for index = 2, #candidates do
 				local a, b = candidates[index], candidates[best]
-				if a.priority < b.priority or (a.priority == b.priority and candidateScore(a) < candidateScore(b)) then best = index end
+				if a.priority <= b.priority then
+					local score = candidateScore(a)
+					if a.priority < b.priority or score < bestScore then
+						best, bestScore = index, score
+					end
+				end
 			end
 			local candidate = table.remove(candidates, best)
 			local path, clear = candidate.path, true
@@ -405,7 +450,9 @@ local function solve(job)
 				if not edge then
 					if remaining < 2 then clear = false; break end
 					routeLabel = "connected route"
+					debug.profilebegin("RealisticSound/TraceRouteLeg")
 					local leg = trace(nodes[a], nodes[b], true)
+					debug.profileend()
 					edge = {clear = leg.walls == 0 and leg.low > 0, hit = leg.first}
 					edges[a][b] = edge
 					-- Only clear checks are symmetric; a blocker hit is direction-specific.

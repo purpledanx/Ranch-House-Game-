@@ -6,11 +6,11 @@ GhostObj.__index = GhostObj
 local RoomRegions = game.Workspace.House.RoomRegions
 local GhostSpawingPoints = game.Workspace.House.GhostSpawingPoints
 local PathfindingService = game:GetService("PathfindingService")
-local RoomValues = game.ServerStorage.ServerValues.RoomValues
 local ServerStorage = game.ServerStorage
-local ServerValues = ServerStorage.ServerValues
+local ServerDataManager = require(script.Parent.Parent.ServerDataManager)
 local GhostDataModule = require(script.Parent.GhostDataModule)
 local SimplePathModule = require(script.Parent.SimplePath)
+
 local PathFindingParms = {
 	AgentRadius = 2,
 	AgentHeight = 6,
@@ -66,8 +66,6 @@ type PathObj = {
 	_status: string;
 	_t: number;
 	_position: Position;
-	_IdleAnim: AnimationTrack;
-	_WalkAnim: AnimationTrack;
 }
 
 local Path = {
@@ -102,6 +100,8 @@ type ObjectMeta = {
 	GhostData:Data,
 	GhostSetUp:boolean,
 	pathObject:PathObj,
+	_IdleAnim:AnimationTrack?,
+	_WalkAnim:AnimationTrack?,
 }
 
 type ghostParms = {
@@ -126,6 +126,58 @@ function module.newGhostParms(GhostNumber:number,room:string)
 	ghostParms.room = string.upper(room)
 	
 	return ghostParms
+end
+
+local function setupGhostAnimations(self)
+	local idleAnimation = script:FindFirstChild("Idle")
+	local walkAnimation = script:FindFirstChild("Walk")
+
+	local humanoid = self.GhostHumanoid
+	local animator = humanoid:FindFirstChildOfClass("Animator")
+	if not animator then
+		animator = Instance.new("Animator")
+		animator.Parent = humanoid
+	end
+	local idleTrack = animator:LoadAnimation(idleAnimation)
+	local walkTrack = animator:LoadAnimation(walkAnimation)
+	idleTrack.Looped = true
+	walkTrack.Looped = true
+	idleTrack.Priority = Enum.AnimationPriority.Idle
+	walkTrack.Priority = Enum.AnimationPriority.Movement
+	self._IdleAnim = idleTrack
+	self._WalkAnim = walkTrack
+
+	local connections = {}
+	local cleanedUp = false
+	local function cleanup()
+		if cleanedUp then return end
+		cleanedUp = true
+		for _, connection in ipairs(connections) do
+			connection:Disconnect()
+		end
+		idleTrack:Stop(0)
+		walkTrack:Stop(0)
+		idleTrack:Destroy()
+		walkTrack:Destroy()
+		self._IdleAnim = nil
+		self._WalkAnim = nil
+	end
+
+	-- Follow actual movement, so path recomputations don't restart animations.
+	table.insert(connections, humanoid.Running:Connect(function(speed)
+		if cleanedUp or humanoid.Health <= 0 then return end
+		local activeTrack = speed > 0.1 and walkTrack or idleTrack
+		local inactiveTrack = speed > 0.1 and idleTrack or walkTrack
+		if inactiveTrack.IsPlaying then inactiveTrack:Stop(0.15) end
+		if not activeTrack.IsPlaying then activeTrack:Play(0.15) end
+	end))
+	table.insert(connections, humanoid.Died:Connect(cleanup))
+	table.insert(connections, self.GhostModel.Destroying:Connect(cleanup))
+	if humanoid.Health > 0 then
+		idleTrack:Play(0.15)
+	else
+		cleanup()
+	end
 end
 
 function module.new(parms)
@@ -153,10 +205,10 @@ function module.new(parms)
 		self.GhostData.Room = parms.room
 	end
 	
-	ServerValues.GhostValues.Evidence.StartingRoom.Value = self.GhostData.Room
+	ServerDataManager.SetValue("GhostValues.Evidence.StartingRoom", self.GhostData.Room)
 	if self.GhostData.Evidence[1] == "Freezing Temperatures" or self.GhostData.Evidence[2] == "Freezing Temperatures" or self.GhostData.Evidence[3] == "Freezing Temperatures" then
-		ServerValues.RoomValues[self.GhostData.Room].Freezing.Value = true
-		ServerValues.RoomValues[self.GhostData.Room].Temperture.Value = -5
+		ServerDataManager.SetValue({"RoomValues", self.GhostData.Room, "Freezing"}, true)
+		ServerDataManager.SetValue({"RoomValues", self.GhostData.Room, "Temperature"}, -5)
 	end
 	
 	print("Ghost Type: " .. self.GhostData.Name)
@@ -167,6 +219,7 @@ function module.new(parms)
 	
 	self.GhostModel.PrimaryPart.Position = GhostSpawingPoints[self.GhostData["Room"]].Position + Vector3.new(0,2,0)
 	self.GhostModel.Parent = game.Workspace
+	setupGhostAnimations(self)
 	self.GhostSetUp = true
 	self.pathObject = SimplePathModule.new(self.GhostModel,PathFindingParms)
 	self.ValidWalkingSpace = game.Workspace.House.Walk

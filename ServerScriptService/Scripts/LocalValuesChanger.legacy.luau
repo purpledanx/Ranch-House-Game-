@@ -1,9 +1,3 @@
-local RP = game.ReplicatedStorage
-
-for i,v in ipairs(game.ServerStorage.ServerValues:GetChildren()) do
-	v.Changed:Connect(function(value)
-		if RP.ServerValues:FindFirstChild(v.Name) then
-			RP.ServerValues[v.Name].Value = value
-		end
-	end)
-end
+-- Bootstrap table-based shared state and its read-only client replication.
+-- This replaces the old Value-object copying loop.
+require(game:GetService("ServerScriptService"):WaitForChild("ServerDataManager"))

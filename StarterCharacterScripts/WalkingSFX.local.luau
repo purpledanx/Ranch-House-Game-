@@ -31,11 +31,16 @@ local player = game.Players.LocalPlayer
 local Character = player.Character
 local Humanoid:Humanoid = Character:WaitForChild("Humanoid")
 local HumanoidRootPart = Character:WaitForChild("HumanoidRootPart")
-local FootStepsSound = HumanoidRootPart:WaitForChild("Running")
+--local FootStepsSound = HumanoidRootPart:WaitForChild("Running")
+for i,v in ipairs(HumanoidRootPart:GetChildren()) do
+	if v:IsA("Sound") or v:IsA("Attachment") then
+		v:Destroy()
+	end
+end
 FootStepModule:CreateSoundGroup(game.SoundService,"FootSteps")
 
 local FloorMaterial = nil
-FootStepsSound.SoundId = ""
+--FootStepsSound.SoundId = ""
 
 local SoundGroup = Instance.new("SoundGroup",game:GetService("SoundService"))
 SoundGroup.Name = "Walking"

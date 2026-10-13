@@ -1,28 +1,44 @@
 --Player
 local player = game.Players.LocalPlayer
 local mouse = player:GetMouse()
-local character = player.Character or player.CharacterAdded:Wait()
+local _character = player.Character or player.CharacterAdded:Wait()
 --Places
 
 local TeleportService = game:GetService("TeleportService")
-local ChatService = game:GetService("Chat")
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local ServerScriptService = game:GetService("ServerScriptService")
 local UserInputService = game:GetService("UserInputService")
 local VoiceChat = game:GetService("VoiceChatInternal")
 
 --Modules
 
-local LocalGhostManager = require(ReplicatedStorage.Modules.Managers:WaitForChild("LocalGhostManager"))
+local _LocalGhostManager = require(ReplicatedStorage.Modules.Managers:WaitForChild("LocalGhostManager"))
 local Network = require(ReplicatedStorage.Modules.Util.Network)
 
 --Variables
 
-local GhostData = nil
 local GhostRoom = nil
 
 local PlayerInsideGhostRoom = false
+
+local Mouse = player:GetMouse()
+
+local CUSTOM_ICON = "http://www.roblox.com/asset/?id=9947313248"
+
+local MouseSetConnection = nil
+
+if UserInputService:GetFocusedTextBox() == nil then
+    Mouse.Icon = CUSTOM_ICON
+end
+
+MouseSetConnection = UserInputService.WindowFocused:Connect(function()
+    Mouse.Icon = CUSTOM_ICON
+	MouseSetConnection:Disconnect()
+end)
+
+UserInputService.WindowFocusReleased:Connect(function()
+    Mouse.Icon = ""
+end)
 
 --Get Teleport Data
 if TeleportService:GetLocalPlayerTeleportData() == nil then
@@ -40,10 +56,7 @@ local PlayerGui = player:WaitForChild("PlayerGui")
 local ToolPickupGUI = ReplicatedStorage.Assets.UIs:WaitForChild("ToolPickupGUI")
 local zoneNameLabel = PlayerGui:WaitForChild("HUD").Location.TextLabel
 local TI = TweenInfo.new(1, Enum.EasingStyle.Linear)
-local tweenPlaying = false 
-local lastzone = nil
 local lastRoomName = nil
-local ColdBreathLoop = nil
 local vc_enabled = true;
 local roomdb = false
 
@@ -62,7 +75,6 @@ local function updateZoneName(newZoneName)
 	local tween = TweenService:Create(zoneNameLabel, TI, {TextTransparency = 0.83})
 	tween:Play()
 	tween.Completed:Wait()
-	tweenPlaying = false
 end
 
 local function ToolPickupGuiClicked()
@@ -95,10 +107,10 @@ local function RoomTouched(roomName)
 	end
 end
 
-local function findFirstAncestorWithToolAttribute(instance: Instance): Instance?
+local function findFirstAncestorWithToolAttribute(instance)
 	if not instance then return nil end
 
-	local current: Instance? = instance
+	local current = instance
 	while current do
 		if current:GetAttribute("tool") ~= nil then
 			return current
@@ -155,20 +167,11 @@ local function InputEnded(input,isProcessed)
 	end
 end
 
-local function SetBubbleChatSettings()
-	ChatService:SetBubbleChatSettings({Transparency = 1, VerticalStudsOffset = 1.5, BackgroundColor3 = Color3.fromRGB(180, 210, 228)}) 
-end
-
-local function DoorCollision(door:MeshPart)
-	door.CanCollide = true
-end 
-
 Network:BindEvents({
 	GhostData = {
 		MatchParams = {},
-		function(player, data)
+		function(_player, data)
 			print(data)
-			GhostData = data
 			GhostRoom = data.Room
 		end
 	}
@@ -186,7 +189,7 @@ local RoomRegions = game.Workspace.House.RoomRegions
 
 -- Cache each region's CFrame and half-size once (regions are static)
 local cachedRegions = {}
-for _, region: Part in ipairs(RoomRegions:GetChildren()) do
+for _, region in ipairs(RoomRegions:GetChildren()) do
 	table.insert(cachedRegions, {
 		name = region.Name,
 		cframe = region.CFrame,

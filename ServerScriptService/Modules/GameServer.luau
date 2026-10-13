@@ -11,7 +11,7 @@ local CheckParameters = {
 	"Privacy",
 	"VoiceEnabled",
 	"N/A",
-	"",
+	"",s
 }
 
 local MemoryExperation = 43200

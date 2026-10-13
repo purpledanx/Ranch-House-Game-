@@ -9,8 +9,6 @@ local VoiceChatService = game:GetService("VoiceChatService")
 local ServerScriptService = game.ServerScriptService
 local ReplicatedStorage = game.ReplicatedStorage
 local ServerStorage = game.ServerStorage
-local GameStarted = ServerStorage.ServerValues.GameStarted
-local DataLoaded = ServerStorage.ServerValues.DataLoaded
 local BindableEvents = ServerStorage.BindableEvents
 
 --Modules--
@@ -19,6 +17,8 @@ local GhostManager = require(ServerScriptService.Modules.GhostManager)
 local DoorModule = require(ServerScriptService.Modules.DoorManager)
 local GhostDataModule = require(ServerScriptService.Modules.GhostDataModule)
 local Network = require(ReplicatedStorage.Modules.Util.Network)
+local PlayerDataManager = require(ServerScriptService.PlayerDataManager)
+local ServerDataManager = require(ServerScriptService.ServerDataManager)
 
 --Variables--
 local Character:Model = nil
@@ -32,7 +32,6 @@ local enteredRooms = {}
 local PartyId = ""
 local ServerData = {}
 local ErrorTime = 0
-local playernumberValues = 1
 
 --Temp--
 
@@ -41,35 +40,6 @@ local DataAddedToGameServer = false
 --Game Setup--
 
 --Functions--
-local function CreatePlayerValues(player:Player)
-	local PlayerValues = ServerStorage.PlayerValues["Player"..playernumberValues]
-	PlayerValues.Name = player.Name
-	
-	local PlayerInventory = Instance.new("Folder",PlayerValues)
-	PlayerInventory.Name = "Inventory"
-	
-	local PlayerXP = Instance.new("NumberValue",PlayerValues)
-	PlayerXP.Name = "PlayerXP"
-	
-	local isPartyLeader = Instance.new("BoolValue",PlayerValues)
-	isPartyLeader.Name = "isPartyLeader"
-	
-	local BeingHunted = Instance.new("BoolValue",PlayerValues)
-	BeingHunted.Name = "BeingHunted"
-
-	local isHiding = Instance.new("BoolValue",PlayerValues)
-	isHiding.Name = "isHiding"
-
-	local CurrentPartyId = Instance.new("StringValue",PlayerValues)
-	CurrentPartyId.Name = "CurrentPartyId"
-	
-	local Sanity = Instance.new("NumberValue",PlayerValues)
-	Sanity.Value = 100
-	Sanity.Name = "Sanity"
-	
-	playernumberValues+=1
-end
-
 local function CreateAudioAssets(player:Player)
 	local PlayerAudio = player.PlayerGui:WaitForChild("PlayerAudio")
 	PlayerAudio.AudioDeviceOutput.Player = player
@@ -107,15 +77,15 @@ end
 local function SendPartyId(player, DataId:string, Leader:boolean)
 	if type(DataId) ~= "string" then
 		PartyId = "Invalid Id"
-		ServerStorage.PlayerValues:WaitForChild(player.Name).CurrentPartyId.Value = PartyId
-		ServerStorage.PlayerValues:WaitForChild(player.Name).isPartyLeader.Value = Leader
-		DataLoaded.Value = true
+		PlayerDataManager.SetValue(player, "CurrentPartyId", PartyId)
+		PlayerDataManager.SetValue(player, "isPartyLeader", Leader)
+		ServerDataManager.SetValue("DataLoaded", true)
 	else
 		PartyId = DataId
-		ServerStorage.ServerValues.PartyValues.PartyID.Value = PartyId
-		ServerStorage.PlayerValues:WaitForChild(player.Name).CurrentPartyId.Value = PartyId
-		ServerStorage.PlayerValues:WaitForChild(player.Name).isPartyLeader.Value = Leader
-		DataLoaded.Value = true
+		ServerDataManager.SetValue("PartyValues.PartyID", PartyId)
+		PlayerDataManager.SetValue(player, "CurrentPartyId", PartyId)
+		PlayerDataManager.SetValue(player, "isPartyLeader", Leader)
+		ServerDataManager.SetValue("DataLoaded", true)
 	end
 	print(PartyId)
 end
@@ -165,7 +135,7 @@ end
 local function ComputationError(ErrorType,Model:Model)
 	if os.time() - ErrorTime  >= 1 then
 		ErrorTime = os.time()
-		local Room = game.ServerStorage.ServerValues.GhostValues.Evidence.StartingRoom.Value
+		local Room = ServerDataManager.GetValue("GhostValues.Evidence.StartingRoom")
 		local GhostSpawingPoints = game.Workspace.House.GhostSpawingPoints
 
 		Model.PrimaryPart.Position = GhostSpawingPoints[Room].Position
@@ -203,7 +173,7 @@ local function DoorOpen()
 	if event then
 		event.Event:Connect(ComputationError)
 		while task.wait(0.1) do
-			obj:StartGhost()
+			obj:PathGhost()
 		end
 	end
 end
@@ -234,7 +204,7 @@ local function CreateBreathPart(character)
 end
 
 game.Players.PlayerAdded:Connect(function(player)
-	CreatePlayerValues(player)
+	PlayerDataManager.CreatePlayerValues(player)
 	CreateAudioAssets(player)
 	CreateBreathPart(player.Character)
 	
@@ -243,7 +213,7 @@ game.Players.PlayerAdded:Connect(function(player)
 	end)
 	
 	--[[ VoiceChatInternal Doesn't work
-	if DataLoaded.Value and not DataAddedToGameServer then
+	if ServerDataManager.GetValue("DataLoaded") and not DataAddedToGameServer then
 		DataAddedToGameServer = true
 		GameServer:GlobalToLocalServer(PartyId)
 		if GameServer:GetPartyInfo(PartyId) then
@@ -260,18 +230,18 @@ game.Players.PlayerAdded:Connect(function(player)
 	end)
 
 	if Success and data then
-		ServerStorage.PlayerValues:WaitForChild(player.Name).PlayerXP.Value = data["XP"]
+		PlayerDataManager.SetValue(player, "PlayerXP", data["XP"])
 	end
 end)
 
 game.Players.PlayerRemoving:Connect(function(player)
 	local data = {}
-	data["XP"] = ServerStorage.PlayerValues:WaitForChild(player.Name).PlayerXP.Value
+	data["XP"] = PlayerDataManager.GetValue(player, "PlayerXP") or 0
 
 	local Success, Failure = pcall(function()
 		DataStore:SetAsync(player.UserId,data)
 	end)
-	ServerStorage.PlayerValues:WaitForChild(player.Name):Destroy()
+	PlayerDataManager.CleanupPlayerValues(player)
 end)
 
 game:BindToClose(function()
