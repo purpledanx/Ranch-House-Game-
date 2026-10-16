@@ -25,6 +25,7 @@ end
 --[[
 	Creates an enum dictionary with some metamethods to prevent common mistakes.
 ]]
+
 local function makeEnum(enumName, members)
 	local enum = {}
 
@@ -33,9 +34,11 @@ local function makeEnum(enumName, members)
 	end
 
 	return setmetatable(enum, {
+
 		__index = function(_, k)
 			error(string.format("%s is not in %s!", k, enumName), 2)
 		end,
+
 		__newindex = function()
 			error(string.format("Creating new members in %s is not allowed!", enumName), 2)
 		end,
@@ -79,7 +82,8 @@ do
 			local metatable = getmetatable(anything)
 
 			if type(metatable) == "table" then
-				return rawget(anything, "error") ~= nil and type(rawget(metatable, "extend")) == "function"
+				return rawget(anything, "error") ~= nil
+					and type(rawget(metatable, "extend")) == "function"
 			end
 		end
 
@@ -134,6 +138,7 @@ end
 
 	Used to cajole varargs without dropping sparse values.
 ]]
+
 local function pack(...)
 	return select("#", ...), { ... }
 end
@@ -141,6 +146,7 @@ end
 --[[
 	Returns first value (success), and packs all following values.
 ]]
+
 local function packResult(success, ...)
 	return success, select("#", ...), { ... }
 end
@@ -168,6 +174,7 @@ end
 --[[
 	Calls a Promise executor with error handling.
 ]]
+
 local function runExecutor(traceback, callback, ...)
 	return packResult(xpcall(callback, makeErrorHandler(traceback), ...))
 end
@@ -176,6 +183,7 @@ end
 	Creates a function that invokes a callback with correct error handling and
 	resolution mechanisms.
 ]]
+
 local function createAdvancer(traceback, callback, resolve, reject)
 	return function(...)
 		local ok, resultLength, result = runExecutor(traceback, callback, ...)
@@ -346,6 +354,7 @@ end
 	@param executor (resolve: (...: any) -> (), reject: (...: any) -> (), onCancel: (abortHandler?: () -> ()) -> boolean) -> ()
 	@return Promise
 ]=]
+
 function Promise.new(executor)
 	return Promise._new(debug.traceback(nil, 2), executor)
 end
@@ -372,6 +381,7 @@ end
 	@param executor (resolve: (...: any) -> (), reject: (...: any) -> (), onCancel: (abortHandler?: () -> ()) -> boolean) -> ()
 	@return Promise
 ]=]
+
 function Promise.defer(executor)
 	local traceback = debug.traceback(nil, 2)
 	local promise
@@ -415,6 +425,7 @@ Promise.async = Promise.defer
 	@param ... any
 	@return Promise<...any>
 ]=]
+
 function Promise.resolve(...)
 	local length, values = pack(...)
 	return Promise._new(debug.traceback(nil, 2), function(resolve)
@@ -432,6 +443,7 @@ end
 	@param ... any
 	@return Promise<...any>
 ]=]
+
 function Promise.reject(...)
 	local length, values = pack(...)
 	return Promise._new(debug.traceback(nil, 2), function(_, reject)
@@ -443,6 +455,7 @@ end
 	Runs a non-promise-returning function as a Promise with the
   given arguments.
 ]]
+
 function Promise._try(traceback, callback, ...)
 	local valuesLength, values = pack(...)
 
@@ -474,6 +487,7 @@ end
 	@param ... T... -- Additional arguments passed to `callback`
 	@return Promise
 ]=]
+
 function Promise.try(callback, ...)
 	return Promise._try(debug.traceback(nil, 2), callback, ...)
 end
@@ -483,6 +497,7 @@ end
 		* is resolved when all input promises resolve
 		* is rejected if ANY input promises reject
 ]]
+
 function Promise._all(traceback, promises, amount)
 	if type(promises) ~= "table" then
 		error(string.format(ERROR_NON_LIST, "Promise.all"), 3)
@@ -588,6 +603,7 @@ end
 	@param promises {Promise<T>}
 	@return Promise<{T}>
 ]=]
+
 function Promise.all(promises)
 	return Promise._all(debug.traceback(nil, 2), promises)
 end
@@ -617,6 +633,7 @@ end
 	@param reducer (accumulator: U, value: T, index: number) -> U | Promise<U>
 	@param initialValue U
 ]=]
+
 function Promise.fold(list, reducer, initialValue)
 	assert(type(list) == "table", "Bad argument #1 to Promise.fold: must be a table")
 	assert(isCallable(reducer), "Bad argument #2 to Promise.fold: must be a function")
@@ -650,6 +667,7 @@ end
 	@param count number
 	@return Promise<{T}>
 ]=]
+
 function Promise.some(promises, count)
 	assert(type(count) == "number", "Bad argument #2 to Promise.some: must be a number")
 
@@ -674,6 +692,7 @@ end
 	@param promises {Promise<T>}
 	@return Promise<T>
 ]=]
+
 function Promise.any(promises)
 	return Promise._all(debug.traceback(nil, 2), promises, 1):andThen(function(values)
 		return values[1]
@@ -696,6 +715,7 @@ end
 	@param promises {Promise<T>}
 	@return Promise<{Status}>
 ]=]
+
 function Promise.allSettled(promises)
 	if type(promises) ~= "table" then
 		error(string.format(ERROR_NON_LIST, "Promise.allSettled"), 2)
@@ -774,11 +794,15 @@ end
 	@param promises {Promise<T>}
 	@return Promise<T>
 ]=]
+
 function Promise.race(promises)
 	assert(type(promises) == "table", string.format(ERROR_NON_LIST, "Promise.race"))
 
 	for i, promise in pairs(promises) do
-		assert(Promise.is(promise), string.format(ERROR_NON_PROMISE_IN_LIST, "Promise.race", tostring(i)))
+		assert(
+			Promise.is(promise),
+			string.format(ERROR_NON_PROMISE_IN_LIST, "Promise.race", tostring(i))
+		)
 	end
 
 	return Promise._new(debug.traceback(nil, 2), function(resolve, reject, onCancel)
@@ -869,6 +893,7 @@ end
 	@param predicate (value: T, index: number) -> U | Promise<U>
 	@return Promise<{U}>
 ]=]
+
 function Promise.each(list, predicate)
 	assert(type(list) == "table", string.format(ERROR_NON_LIST, "Promise.each"))
 	assert(isCallable(predicate), string.format(ERROR_NON_FUNCTION, "Promise.each"))
@@ -968,6 +993,7 @@ end
 	@param object any
 	@return boolean -- `true` if the given `object` is a Promise.
 ]=]
+
 function Promise.is(object)
 	if type(object) ~= "table" then
 		return false
@@ -1017,6 +1043,7 @@ end
 	@param callback (...: any) -> ...any
 	@return (...: any) -> Promise
 ]=]
+
 function Promise.promisify(callback)
 	return function(...)
 		return Promise._try(debug.traceback(nil, 2), callback, ...)
@@ -1177,6 +1204,7 @@ end
 	@param rejectionValue? any -- The value to reject with if the timeout is reached
 	@return Promise
 ]=]
+
 function Promise.prototype:timeout(seconds, rejectionValue)
 	local traceback = debug.traceback(nil, 2)
 
@@ -1201,6 +1229,7 @@ end
 
 	@return Status
 ]=]
+
 function Promise.prototype:getStatus()
 	return self._status
 end
@@ -1210,6 +1239,7 @@ end
 
 	The given callbacks are invoked depending on that result.
 ]]
+
 function Promise.prototype:_andThen(traceback, successHandler, failureHandler)
 	self._unhandledRejection = false
 
@@ -1245,8 +1275,14 @@ function Promise.prototype:_andThen(traceback, successHandler, failureHandler)
 				-- These are guaranteed to exist because the cancellation handler is guaranteed to only
 				-- be called at most once
 				if self._status == Promise.Status.Started then
-					table.remove(self._queuedResolve, table.find(self._queuedResolve, successCallback))
-					table.remove(self._queuedReject, table.find(self._queuedReject, failureCallback))
+					table.remove(
+						self._queuedResolve,
+						table.find(self._queuedResolve, successCallback)
+					)
+					table.remove(
+						self._queuedReject,
+						table.find(self._queuedReject, failureCallback)
+					)
 				end
 			end)
 		elseif self._status == Promise.Status.Resolved then
@@ -1280,9 +1316,16 @@ end
 	@param failureHandler? (...: any) -> ...any
 	@return Promise<...any>
 ]=]
+
 function Promise.prototype:andThen(successHandler, failureHandler)
-	assert(successHandler == nil or isCallable(successHandler), string.format(ERROR_NON_FUNCTION, "Promise:andThen"))
-	assert(failureHandler == nil or isCallable(failureHandler), string.format(ERROR_NON_FUNCTION, "Promise:andThen"))
+	assert(
+		successHandler == nil or isCallable(successHandler),
+		string.format(ERROR_NON_FUNCTION, "Promise:andThen")
+	)
+	assert(
+		failureHandler == nil or isCallable(failureHandler),
+		string.format(ERROR_NON_FUNCTION, "Promise:andThen")
+	)
 
 	return self:_andThen(debug.traceback(nil, 2), successHandler, failureHandler)
 end
@@ -1307,8 +1350,12 @@ end
 	@param failureHandler (...: any) -> ...any
 	@return Promise<...any>
 ]=]
+
 function Promise.prototype:catch(failureHandler)
-	assert(failureHandler == nil or isCallable(failureHandler), string.format(ERROR_NON_FUNCTION, "Promise:catch"))
+	assert(
+		failureHandler == nil or isCallable(failureHandler),
+		string.format(ERROR_NON_FUNCTION, "Promise:catch")
+	)
 	return self:_andThen(debug.traceback(nil, 2), nil, failureHandler)
 end
 
@@ -1328,6 +1375,7 @@ end
 	@param tapHandler (...: any) -> ...any
 	@return Promise<...any>
 ]=]
+
 function Promise.prototype:tap(tapHandler)
 	assert(isCallable(tapHandler), string.format(ERROR_NON_FUNCTION, "Promise:tap"))
 	return self:_andThen(debug.traceback(nil, 2), function(...)
@@ -1363,6 +1411,7 @@ end
 	@param ...? any -- Additional arguments which will be passed to `callback`
 	@return Promise
 ]=]
+
 function Promise.prototype:andThenCall(callback, ...)
 	assert(isCallable(callback), string.format(ERROR_NON_FUNCTION, "Promise:andThenCall"))
 	local length, values = pack(...)
@@ -1393,6 +1442,7 @@ end
 	@param ... any -- Values to return from the function
 	@return Promise
 ]=]
+
 function Promise.prototype:andThenReturn(...)
 	local length, values = pack(...)
 	return self:_andThen(debug.traceback(nil, 2), function()
@@ -1411,6 +1461,7 @@ end
 		promise:cancel()
 	```
 ]=]
+
 function Promise.prototype:cancel()
 	if self._status ~= Promise.Status.Started then
 		return
@@ -1439,6 +1490,7 @@ end
 	Used to decrease the number of consumers by 1, and if there are no more,
 	cancel this promise.
 ]]
+
 function Promise.prototype:_consumerCancelled(consumer)
 	if self._status ~= Promise.Status.Started then
 		return
@@ -1455,6 +1507,7 @@ end
 	Used to set a handler for when the promise resolves, rejects, or is
 	cancelled.
 ]]
+
 function Promise.prototype:_finally(traceback, finallyHandler)
 	self._unhandledRejection = false
 
@@ -1556,8 +1609,12 @@ end
 	@param finallyHandler (status: Status) -> ...any
 	@return Promise<...any>
 ]=]
+
 function Promise.prototype:finally(finallyHandler)
-	assert(finallyHandler == nil or isCallable(finallyHandler), string.format(ERROR_NON_FUNCTION, "Promise:finally"))
+	assert(
+		finallyHandler == nil or isCallable(finallyHandler),
+		string.format(ERROR_NON_FUNCTION, "Promise:finally")
+	)
 	return self:_finally(debug.traceback(nil, 2), finallyHandler)
 end
 
@@ -1570,6 +1627,7 @@ end
 	@param ...? any -- Additional arguments which will be passed to `callback`
 	@return Promise
 ]=]
+
 function Promise.prototype:finallyCall(callback, ...)
 	assert(isCallable(callback), string.format(ERROR_NON_FUNCTION, "Promise:finallyCall"))
 	local length, values = pack(...)
@@ -1596,6 +1654,7 @@ end
 	@param ... any -- Values to return from the function
 	@return Promise
 ]=]
+
 function Promise.prototype:finallyReturn(...)
 	local length, values = pack(...)
 	return self:_finally(debug.traceback(nil, 2), function()
@@ -1610,6 +1669,7 @@ end
 	@return Status -- The Status representing the fate of the Promise
 	@return ...any -- The values the Promise resolved or rejected with.
 ]=]
+
 function Promise.prototype:awaitStatus()
 	self._unhandledRejection = false
 
@@ -1663,6 +1723,7 @@ end
 	@return boolean -- `true` if the Promise successfully resolved
 	@return ...any -- The values the Promise resolved or rejected with.
 ]=]
+
 function Promise.prototype:await()
 	return awaitHelper(self:awaitStatus())
 end
@@ -1700,6 +1761,7 @@ end
 	@yields
 	@return ...any -- The values the Promise resolved with.
 ]=]
+
 function Promise.prototype:expect()
 	return expectHelper(self:awaitStatus())
 end
@@ -1714,6 +1776,7 @@ Promise.prototype.awaitValue = Promise.prototype.expect
 	_unwrap will throw. This indicates an assumption that a promise has
 	resolved.
 ]]
+
 function Promise.prototype:_unwrap()
 	if self._status == Promise.Status.Started then
 		error("Promise has not resolved or rejected.", 2)
@@ -1737,7 +1800,8 @@ function Promise.prototype:_resolve(...)
 		-- Without this warning, arguments sometimes mysteriously disappear
 		if select("#", ...) > 1 then
 			local message = string.format(
-				"When returning a Promise from andThen, extra arguments are " .. "discarded! See:\n\n%s",
+				"When returning a Promise from andThen, extra arguments are "
+					.. "discarded! See:\n\n%s",
 				self._source
 			)
 			warn(message)
@@ -1826,7 +1890,8 @@ function Promise.prototype:_reject(...)
 			end
 
 			-- Build a reasonable message
-			local message = string.format("Unhandled Promise rejection:\n\n%s\n\n%s", err, self._source)
+			local message =
+				string.format("Unhandled Promise rejection:\n\n%s\n\n%s", err, self._source)
 
 			for _, callback in ipairs(Promise._unhandledRejectionCallbacks) do
 				task.spawn(callback, self, unpack(self._values, 1, self._valuesLength))
@@ -1849,6 +1914,7 @@ end
 	queue because we must call all of the finally callbacks upon a success,
 	failure, *and* cancellation.
 ]]
+
 function Promise.prototype:_finalize()
 	for _, callback in ipairs(self._queuedFinally) do
 		-- Purposefully not passing values to callbacks here, as it could be the
@@ -1886,6 +1952,7 @@ end
 	@param rejectionValue? any -- The value to reject with if the Promise isn't resolved
 	@return Promise
 ]=]
+
 function Promise.prototype:now(rejectionValue)
 	local traceback = debug.traceback(nil, 2)
 	if self._status == Promise.Status.Resolved then
@@ -1931,6 +1998,7 @@ end
 	@param ...? P
 	@return Promise<T>
 ]=]
+
 function Promise.retry(callback, times, ...)
 	assert(isCallable(callback), "Parameter #1 to Promise.retry must be a function")
 	assert(type(times) == "number", "Parameter #2 to Promise.retry must be a number")
@@ -1959,6 +2027,7 @@ end
 	@param ...? P
 	@return Promise<T>
 ]=]
+
 function Promise.retryWithDelay(callback, times, seconds, ...)
 	assert(isCallable(callback), "Parameter #1 to Promise.retry must be a function")
 	assert(type(times) == "number", "Parameter #2 (times) to Promise.retry must be a number")
@@ -2001,6 +2070,7 @@ end
 	@param predicate? (...: P) -> boolean -- A function which determines if the Promise should resolve with the given value, or wait for the next event to check again.
 	@return Promise<P>
 ]=]
+
 function Promise.fromEvent(event, predicate)
 	predicate = predicate or function()
 		return true
@@ -2053,6 +2123,7 @@ end
 	@param callback (promise: Promise, ...: any) -- A callback that runs when an unhandled rejection happens.
 	@return () -> () -- Function that unregisters the `callback` when called
 ]=]
+
 function Promise.onUnhandledRejection(callback)
 	table.insert(Promise._unhandledRejectionCallbacks, callback)
 

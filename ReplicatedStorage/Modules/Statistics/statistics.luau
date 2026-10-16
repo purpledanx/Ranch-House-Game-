@@ -10,7 +10,8 @@ end
 
 local statistics = {}
 
---[[ SERIES FUNCTIONS ]]--
+--[[ SERIES FUNCTIONS ]]
+--
 statistics.series = {}
 
 --[[**
@@ -20,7 +21,8 @@ statistics.series = {}
 
 	@returns [t:number] A number
 **--]]
-statistics.series.sum = function (series)
+
+statistics.series.sum = function(series)
 	local sum = 0
 
 	for i = 1, #series do
@@ -37,7 +39,8 @@ end
 
 	@returns [t:number] A number
 **--]]
-statistics.series.mean = function (series)
+
+statistics.series.mean = function(series)
 	return statistics.series.sum(series) / #series
 end
 
@@ -51,7 +54,8 @@ end
 
 	@returns [t:number] A number
 **--]]
-statistics.series.median = function (series)
+
+statistics.series.median = function(series)
 	local seriesLength = #series
 
 	local temp = shallowCopyArray(series)
@@ -76,7 +80,8 @@ end
 
 	@returns [t:any] If there was a tie, then a sorted array; otherwise a number
 **--]]
-statistics.series.mode = function (series)
+
+statistics.series.mode = function(series)
 	local temp = shallowCopyArray(series)
 	table.sort(temp)
 
@@ -116,7 +121,8 @@ end
 
 	@returns [t:number] A number
 **--]]
-statistics.series.variance = function (series)
+
+statistics.series.variance = function(series)
 	local mean = statistics.series.mean(series)
 	local varianceSum = 0
 
@@ -135,7 +141,8 @@ end
 
 	@returns [t:number] A number
 **--]]
-statistics.series.standardDeviation = function (series)
+
+statistics.series.standardDeviation = function(series)
 	return math.sqrt(statistics.series.variance(series))
 end
 
@@ -146,7 +153,8 @@ end
 
 	@returns [t:tuple<number, number>] The minimum and maximum values as a tuple: <min, max>
 **--]]
-statistics.series.getExtremes = function (series)
+
+statistics.series.getExtremes = function(series)
 	assert(#series > 0, "Cannot find extremes on an empty list")
 
 	local min = series[1]
@@ -169,7 +177,8 @@ end
 
 	@returns [t:array<number>] An array of numbers
 **--]]
-statistics.series.generate = function (seriesLength, samplingFunction, ...)
+
+statistics.series.generate = function(seriesLength, samplingFunction, ...)
 	local series = {}
 
 	for i = 1, seriesLength do
@@ -179,10 +188,12 @@ statistics.series.generate = function (seriesLength, samplingFunction, ...)
 	return series
 end
 
---[[ DISTRIBUTION FUNCTIONS ]]--
+--[[ DISTRIBUTION FUNCTIONS ]]
+--
 statistics.distributions = {}
 
---[[ Continuous Distributions ]]--
+--[[ Continuous Distributions ]]
+--
 
 --[[**
 	Samples from a standard normal distribution (mean = 0, variance = 1)
@@ -190,9 +201,13 @@ statistics.distributions = {}
 
 	@returns [t:number] A number sampled from the defined distribution
 **--]]
-statistics.distributions.standardNormal = function ()
+
+statistics.distributions.standardNormal = function()
 	local u1, u2
-	repeat u1 = math.random() u2 = math.random() until u1 > 0.0001
+	repeat
+		u1 = math.random()
+		u2 = math.random()
+	until u1 > 0.0001
 
 	local logPiece = math.sqrt(-2 * math.log(u1))
 	local cosPiece = math.cos(2 * math.pi * u2)
@@ -208,7 +223,8 @@ end
 
 	@returns [t:number] A number sampled from the defined distribution
 **--]]
-statistics.distributions.normal = function (mean, variance)
+
+statistics.distributions.normal = function(mean, variance)
 	return statistics.distributions.standardNormal() * math.sqrt(variance) + mean
 end
 
@@ -219,11 +235,13 @@ end
 
 	@returns [t:number] A number sampled from the defined distribution
 **--]]
-statistics.distributions.exponential = function (rate)
+
+statistics.distributions.exponential = function(rate)
 	return -math.log(1 - math.random()) / rate
 end
 
---[[ Discrete Distributions ]]--
+--[[ Discrete Distributions ]]
+--
 
 --[[**
 	Samples from a bernoulli distribution with given probability
@@ -232,7 +250,8 @@ end
 
 	@returns [t:number] A 0 or a 1, according to the distribution
 **--]]
-statistics.distributions.bernoulli = function (successProbability)
+
+statistics.distributions.bernoulli = function(successProbability)
 	if math.random() >= successProbability then
 		return 1
 	else
@@ -248,7 +267,8 @@ end
 
 	@returns [t:number] A non-negative integer in the range [0, numberOfTrials], according to the defined distribution
 **--]]
-statistics.distributions.binomial = function (numberOfTrials, successProbability)
+
+statistics.distributions.binomial = function(numberOfTrials, successProbability)
 	local successCount = 0
 
 	for _ = 1, numberOfTrials do
@@ -266,7 +286,8 @@ end
 
 	@returns [t:any] A value sampled according to the given distribution
 **--]]
-statistics.distributions.standardDiscrete = function (distribution, values)
+
+statistics.distributions.standardDiscrete = function(distribution, values)
 	assert(#distribution == #values, "Distribution and values array lengths do not match")
 
 	local r = math.random()
@@ -291,7 +312,8 @@ end
 
 	@returns [t:number] A non-negative integer sampled from the defined distribution
 **--]]
-statistics.distributions.geometric = function (successProbability)
+
+statistics.distributions.geometric = function(successProbability)
 	return math.floor(math.log(math.random()) / math.log(1 - successProbability))
 end
 

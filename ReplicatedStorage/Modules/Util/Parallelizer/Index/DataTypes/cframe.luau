@@ -1,1 +1,1 @@
-return { 'cframe', '48' }
+return { "cframe", "48" }

@@ -1,11 +1,11 @@
 # Shared game data
 
-`ServerScriptService.ServerDataManager` owns the current server's game, room, ghost, and party data as Lua tables. The defaults were imported from `servervalues.rbxm`, including all 13 rooms. This is session state, not a DataStore. Per-player data continues to use `PlayerDataManager`.
+`ServerScriptService.Modules.ServerDataManager` owns the current server's game, room, ghost, and party data as Lua tables. The defaults were imported from `servervalues.rbxm`, including all 13 rooms. This is session state, not a DataStore. Per-player data continues to use `PlayerDataManager`.
 
 ## Server scripts
 
 ```lua
-local ServerData = require(game.ServerScriptService.ServerDataManager)
+local ServerData = require(game.ServerScriptService.Modules.ServerDataManager)
 
 ServerData.SetValue("GameStarted", true)
 ServerData.SetValue("PartyValues.PartyID", "party-id")
@@ -58,7 +58,7 @@ Replication uses the existing `Network` module: `GetServerData` is bound through
 
 ## Studio migration
 
-1. Sync/create the new `ServerScriptService.ServerDataManager` ModuleScript and `ReplicatedStorage.Modules.Managers.ServerDataClient` ModuleScript, together with the edited consumer scripts.
+1. Sync/create the new `ServerScriptService.Modules.ServerDataManager` ModuleScript and `ReplicatedStorage.Modules.Managers.ServerDataClient` ModuleScript, together with the edited consumer scripts.
 2. Keep `LocalValuesChanger` enabled: its replacement contents now bootstrap the manager instead of copying Value objects.
 3. The scripts in this workspace no longer depend on either `ServerStorage.ServerValues` or `ReplicatedStorage.ServerValues`. Remove those folders in Studio once any scripts that exist only in the place (outside this workspace) have also been migrated. The supplied `.rbxm` file is retained as the original reference.
 4. Start a fresh playtest. Check party setup, ghost evidence/freezing rooms, and the outside/truck ambience. Change `GameStarted` through the server manager and confirm clients receive it, including a client that joins afterward.

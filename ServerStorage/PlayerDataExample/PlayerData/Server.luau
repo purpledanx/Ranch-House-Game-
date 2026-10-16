@@ -37,7 +37,9 @@ local dataStoresEnabled = true
 if RunService:IsStudio() then
 	-- If the PlaceId is zero, the game is not published
 	if game.PlaceId == 0 or not ALLOW_STUDIO_ACCESS then
-		warn("DataStores are disabled as this place is unpublished, or ALLOW_STUDIO_ACCESS is false.")
+		warn(
+			"DataStores are disabled as this place is unpublished, or ALLOW_STUDIO_ACCESS is false."
+		)
 		dataStoresEnabled = false
 	end
 end
@@ -72,7 +74,11 @@ PlayerDataServer._privateValueNames = {} :: { [string]: boolean }
 PlayerDataServer._sessionLockedWrapper = SessionLockedDataStoreWrapper.new(DEFAULT_DATA_STORE_NAME)
 PlayerDataServer._started = false
 
-function PlayerDataServer.start(defaultValue: PlayerData, dataStoreName: string, privateValueNames: { string }?)
+function PlayerDataServer.start(
+	defaultValue: PlayerData,
+	dataStoreName: string,
+	privateValueNames: { string }?
+)
 	assert(not PlayerDataServer._started, "PlayerDataServer has already been started")
 
 	dataStoreName = dataStoreName or DEFAULT_DATA_STORE_NAME
@@ -137,7 +143,11 @@ function PlayerDataServer.waitForDataLoadAsync(player: Player)
 end
 
 -- Returns the value of the given valueName in the given player's data
-function PlayerDataServer.getValue(player: Player, valueName: string, syncedValueOnly: boolean?): any
+function PlayerDataServer.getValue(
+	player: Player,
+	valueName: string,
+	syncedValueOnly: boolean?
+): any
 	assert(PlayerDataServer.hasLoaded(player), "The player's data has not loaded")
 
 	local value
@@ -180,7 +190,11 @@ end
 
 -- Transforms the value of the given valueName for the given player with a callback, similar to
 -- DataStore:UpdateAsync
-function PlayerDataServer.updateValue(player: Player, valueName: string, transformFunction: (any) -> any)
+function PlayerDataServer.updateValue(
+	player: Player,
+	valueName: string,
+	transformFunction: (any) -> any
+)
 	assert(PlayerDataServer.hasLoaded(player), "The player's data has not loaded")
 
 	local oldValue = PlayerDataServer.getValue(player, valueName)
@@ -226,7 +240,8 @@ function PlayerDataServer._onPlayerAddedAsync(player: Player)
 
 		-- We need to pass the player's userId into the SessionLockedDataStoreWrapper so it can correctly
 		-- tag it for compliance reasons when it writes the session lock metadata
-		local success, result = PlayerDataServer._sessionLockedWrapper:getAsync(key, nil, { player.UserId })
+		local success, result =
+			PlayerDataServer._sessionLockedWrapper:getAsync(key, nil, { player.UserId })
 
 		if success then
 			PlayerDataServer._playerData[player] = (
@@ -252,7 +267,8 @@ function PlayerDataServer._onPlayerAddedAsync(player: Player)
 
 	if hasErrored then
 		-- If the player's data load has errored - we still want to allow them to play the game with default data
-		PlayerDataServer._playerData[player] = TableUtils.deepCopy(PlayerDataServer._defaultData) :: PlayerData
+		PlayerDataServer._playerData[player] =
+			TableUtils.deepCopy(PlayerDataServer._defaultData) :: PlayerData
 		PlayerDataServer._setPlayerDataAsErrored(player, errorType)
 	else
 		PlayerDataServer._sendLoadedData(player)

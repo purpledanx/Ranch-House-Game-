@@ -116,7 +116,11 @@ local function debugSound(object, record, result)
 		return
 	end
 	local nameFilter = script:GetAttribute("OcclusionDebugSound")
-	if type(nameFilter) == "string" and nameFilter ~= "" and not string.find(object.Name, nameFilter, 1, true) then
+	if
+		type(nameFilter) == "string"
+		and nameFilter ~= ""
+		and not string.find(object.Name, nameFilter, 1, true)
+	then
 		return
 	end
 	if now < (record.nextDebug or 0) then
@@ -144,18 +148,30 @@ local function debugSound(object, record, result)
 	local route = result.routeReason or (result.diffracted and "indirect" or "direct")
 	local searchSummary = string.format(
 		"  Search: direct rays=%d, routes tested=%d, extra path=%.2f studs",
-		result.directRays or 0, result.routeTests or 0, result.pathExcess or 0
+		result.directRays or 0,
+		result.routeTests or 0,
+		result.pathExcess or 0
 	)
 	table.insert(blockerLines, searchSummary)
 	-- A clear result here cannot undo EQ owned by another system. Include those
 	-- effects in diagnostics so an audible mismatch can be traced to its owner.
 	if record.isSound then
 		local function describeEqualizers(container)
-			if not container then return end
+			if not container then
+				return
+			end
 			for _, effect in ipairs(container:GetChildren()) do
 				if effect:IsA("EqualizerSoundEffect") and effect ~= record.equalizer then
-					table.insert(blockerLines, string.format("  Other EQ: %s | enabled=%s mid=%.1f high=%.1f",
-						effect:GetFullName(), tostring(effect.Enabled), effect.MidGain, effect.HighGain))
+					table.insert(
+						blockerLines,
+						string.format(
+							"  Other EQ: %s | enabled=%s mid=%.1f high=%.1f",
+							effect:GetFullName(),
+							tostring(effect.Enabled),
+							effect.MidGain,
+							effect.HighGain
+						)
+					)
 				end
 			end
 		end
@@ -189,6 +205,7 @@ end
 local function rebuildFilter()
 	local fresh = {}
 	local house = workspace:FindFirstChild("House")
+
 	local function exclude(object)
 		if object then
 			table.insert(fresh, object)
@@ -233,7 +250,7 @@ local function getSource(object, record)
 end
 
 local function walkInputs(root, wanted)
-	local stack, visited = {root}, {}
+	local stack, visited = { root }, {}
 	local playing = false
 	for _ = 1, SETTINGS.Budget.MaximumInputGraphNodes do
 		local object = table.remove(stack)
@@ -385,7 +402,7 @@ local function register(object)
 		target = 1,
 		targetMid = 0,
 		targetHigh = 0,
-		isSound = object:IsA("Sound")
+		isSound = object:IsA("Sound"),
 	}
 	if record.isSound then
 		record.baseVolume, record.lastVolume = object.Volume, object.Volume
@@ -417,8 +434,11 @@ local function restoreSound(object, record)
 		record.equalizer:Destroy()
 	end
 	for _, name in ipairs({
-		"OcclusionWallCount", "OcclusionTargetGain", "OcclusionHasPosition", "OcclusionDiffracted",
-		"OcclusionTargetHighGain"
+		"OcclusionWallCount",
+		"OcclusionTargetGain",
+		"OcclusionHasPosition",
+		"OcclusionDiffracted",
+		"OcclusionTargetHighGain",
 	}) do
 		object:SetAttribute(name, nil)
 	end
@@ -427,7 +447,9 @@ local function restoreSound(object, record)
 	record.active = false
 	record.gain, record.target = 1, 1
 	record.mid, record.high, record.targetMid, record.targetHigh = 0, 0, 0, 0
-	if record.isSound then record.lastVolume = object.Volume end
+	if record.isSound then
+		record.lastVolume = object.Volume
+	end
 end
 
 local function unregister(object)
@@ -504,7 +526,12 @@ end
 local function accept(request, result)
 	local entry = request.entry
 	entry.pending = nil
-	if result and not result.error and cache[entry.key] == entry and request.version == filterVersion then
+	if
+		result
+		and not result.error
+		and cache[entry.key] == entry
+		and request.version == filterVersion
+	then
 		-- Resolve blocker references once, after leaving SharedTable transport.
 		for _, snapshot in ipairs(result.blockers) do
 			snapshot[BLOCKER.Object] = Paths.Decode(snapshot[BLOCKER.Object])
@@ -631,13 +658,15 @@ local function scan(listener)
 
 			local position, sourceObject, key = getSource(object, record)
 			record.position = position
-			local playing = record.isSound and object.IsPlaying or (not record.isSound and walkInputs(object))
+			local playing = record.isSound and object.IsPlaying
+				or (not record.isSound and walkInputs(object))
 			local active = listener and position and playing
 
 			-- Native positional Sounds outside their rolloff are already inaudible.
 			local physicalParent = record.spatialParent or object.Parent
 			if active and record.isSound and physicalParent and not physicalParent:IsA("Model") then
-				local hasSpatialParent = physicalParent:IsA("BasePart") or physicalParent:IsA("Attachment")
+				local hasSpatialParent = physicalParent:IsA("BasePart")
+					or physicalParent:IsA("Attachment")
 				local outsideRolloff = (position - listener).Magnitude > object.RollOffMaxDistance
 				if hasSpatialParent and outsideRolloff then
 					active = false
@@ -823,7 +852,8 @@ connect(RunService.Heartbeat, function(dt)
 	debug.profilebegin("RealisticSound/Heartbeat")
 	now = now + dt
 	local sampledFrameTime = math.min(dt, SETTINGS.Performance.MaximumFrameSampleSeconds)
-	frameTime = frameTime + (sampledFrameTime - frameTime) * SETTINGS.Performance.FrameTimeSmoothingWeight
+	frameTime = frameTime
+		+ (sampledFrameTime - frameTime) * SETTINGS.Performance.FrameTimeSmoothingWeight
 
 	if frameTime > 1 / SETTINGS.Performance.EnterSlowFramesPerSecond then
 		slow = true
@@ -836,7 +866,10 @@ connect(RunService.Heartbeat, function(dt)
 		maintenanceElapsed = 0
 		rebuildFilter()
 		for key, entry in pairs(cache) do
-			if not entry.pending and now - (entry.lastUsed or 0) > SETTINGS.Cache.UnusedLifetimeSeconds then
+			if
+				not entry.pending
+				and now - (entry.lastUsed or 0) > SETTINGS.Cache.UnusedLifetimeSeconds
+			then
 				cache[key] = nil
 			end
 		end

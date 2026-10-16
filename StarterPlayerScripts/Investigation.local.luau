@@ -1,0 +1,12 @@
+-- Implements investigation.
+local controllers = script.Parent:WaitForChild("Controllers")
+local voice = require(controllers.VoiceController).new()
+local equipment = require(controllers.EquipmentController).new(voice)
+local effects = require(controllers.GhostEffectsController).new()
+local truck = require(controllers.TruckController).new()
+script.Destroying:Connect(function()
+	truck:Destroy()
+	effects:Destroy()
+	equipment:Destroy()
+	voice:Destroy()
+end)

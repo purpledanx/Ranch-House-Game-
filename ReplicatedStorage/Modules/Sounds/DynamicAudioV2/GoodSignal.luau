@@ -39,7 +39,7 @@ local function acquireRunnerThreadAndCallEventHandler(fn, ...)
 	freeRunnerThread = acquiredRunnerThread
 end
 
--- Coroutine runner that we create coroutines of. The coroutine can be 
+-- Coroutine runner that we create coroutines of. The coroutine can be
 -- repeatedly resumed with functions to run followed by the argument to run
 -- them with.
 local function runEventHandlerInFreeThread(...)
@@ -85,12 +85,14 @@ end
 
 -- Make Connection strict
 setmetatable(Connection, {
+
 	__index = function(tb, key)
 		error(("Attempt to get Connection::%s (not a valid member)"):format(tostring(key)), 2)
 	end,
+
 	__newindex = function(tb, key, value)
 		error(("Attempt to set Connection::%s (not a valid member)"):format(tostring(key)), 2)
-	end
+	end,
 })
 
 -- Signal class
@@ -100,7 +102,7 @@ Signal.__index = Signal
 function Signal.new(signal)
 	return setmetatable({
 		_handlerListHead = false,
-		_signalType = signal
+		_signalType = signal,
 	}, Signal)
 end
 
@@ -144,7 +146,7 @@ end
 -- a Signal:Connect() which disconnects itself.
 function Signal:Wait()
 	local waitingCoroutine = coroutine.running()
-	local cn;
+	local cn
 	cn = self:Connect(function(...)
 		cn:Disconnect()
 		task.spawn(waitingCoroutine, ...)
@@ -153,6 +155,5 @@ function Signal:Wait()
 end
 
 -- Make signal strict
-
 
 return Signal

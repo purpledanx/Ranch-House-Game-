@@ -1,5 +1,1 @@
-local NockModule = require(game.ServerScriptService.NockSoundModule)
-local function startgame()
-	NockModule.nockstart()
-end
-startgame()
+-- Retired: ghost interactions now produce their own sounds and evidence.

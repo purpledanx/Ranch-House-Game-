@@ -14,31 +14,31 @@ local PathFindingParms = {
 	Costs = {
 		--Door = 10000,
 		--Plastic = 100,
-	}
+	},
 }
 
-local GhostModel:Model = nil
+local GhostModel: Model = nil
 local GhostData = nil
-local GhostSetUp:boolean = false
-local GhostHumanoid:Humanoid = nil
+local GhostSetUp: boolean = false
+local GhostHumanoid: Humanoid = nil
 local waypoints = nil
 local nextWaypointIndex = nil
 local isWalking = false
-local reachedConnection:RBXScriptConnection = nil
-local blockedConnection:RBXScriptConnection = nil
-local path:Path = PathfindingService:CreatePath(PathFindingParms)
-local oldDestination:Vector3 = Vector3.new(0,0,100000000000)
+local reachedConnection: RBXScriptConnection = nil
+local blockedConnection: RBXScriptConnection = nil
+local path: Path = PathfindingService:CreatePath(PathFindingParms)
+local oldDestination: Vector3 = Vector3.new(0, 0, 100000000000)
 
-local function WithinDistance(VectorA:Vector3,VectorB:Vector3,Distance:number)
-	if math.abs((VectorB-VectorA).Magnitude) <= Distance then
+local function WithinDistance(VectorA: Vector3, VectorB: Vector3, Distance: number)
+	if math.abs((VectorB - VectorA).Magnitude) <= Distance then
 		return true
 	else
 		return false
 	end
 end
 
-local function GoToDestination(destination:Vector3)
-	if not WithinDistance(oldDestination,destination,1) then
+local function GoToDestination(destination: Vector3)
+	if not WithinDistance(oldDestination, destination, 1) then
 		oldDestination = destination
 		local success, errorMessage = pcall(function()
 			path:ComputeAsync(GhostModel.PrimaryPart.Position, destination)
@@ -83,19 +83,19 @@ local function GoToDestination(destination:Vector3)
 	end
 end
 
-function module:GhostWalkToPoint(Destination:Vector3)
+function module:GhostWalkToPoint(Destination: Vector3)
 	GoToDestination(Destination)
 end
 
-function module:TurnInvisible(Invisible:boolean)
+function module:TurnInvisible(Invisible: boolean)
 	if Invisible then
-		for i,v in ipairs(GhostModel:GetDescendants()) do
+		for i, v in ipairs(GhostModel:GetDescendants()) do
 			if v:IsA("BasePart") then
 				v.Transparency = 1
 			end
 		end
 	else
-		for i,v in ipairs(GhostModel:GetDescendants()) do
+		for i, v in ipairs(GhostModel:GetDescendants()) do
 			if v:IsA("BasePart") then
 				v.Transparency = 0
 			end

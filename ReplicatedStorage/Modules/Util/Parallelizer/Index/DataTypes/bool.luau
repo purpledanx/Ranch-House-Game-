@@ -1,1 +1,1 @@
-return { 'bool', '1' }
+return { "bool", "1" }

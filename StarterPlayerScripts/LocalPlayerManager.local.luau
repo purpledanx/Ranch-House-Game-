@@ -1,21 +1,14 @@
---Player
+-- Handles the local HUD, room display, and legacy pickup input.
 local player = game.Players.LocalPlayer
 local mouse = player:GetMouse()
 local _character = player.Character or player.CharacterAdded:Wait()
---Places
 
 local TeleportService = game:GetService("TeleportService")
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
-local VoiceChat = game:GetService("VoiceChatInternal")
 
---Modules
-
-local _LocalGhostManager = require(ReplicatedStorage.Modules.Managers:WaitForChild("LocalGhostManager"))
 local Network = require(ReplicatedStorage.Modules.Util.Network)
-
---Variables
 
 local GhostRoom = nil
 
@@ -28,19 +21,18 @@ local CUSTOM_ICON = "http://www.roblox.com/asset/?id=9947313248"
 local MouseSetConnection = nil
 
 if UserInputService:GetFocusedTextBox() == nil then
-    Mouse.Icon = CUSTOM_ICON
+	Mouse.Icon = CUSTOM_ICON
 end
 
 MouseSetConnection = UserInputService.WindowFocused:Connect(function()
-    Mouse.Icon = CUSTOM_ICON
+	Mouse.Icon = CUSTOM_ICON
 	MouseSetConnection:Disconnect()
 end)
 
 UserInputService.WindowFocusReleased:Connect(function()
-    Mouse.Icon = ""
+	Mouse.Icon = ""
 end)
 
---Get Teleport Data
 if TeleportService:GetLocalPlayerTeleportData() == nil then
 	Network:FireServer("SendPartyId", "D7GHK6")
 else
@@ -51,13 +43,17 @@ else
 	print(TeleportService:GetLocalPlayerTeleportData())
 end
 
---Variables
 local PlayerGui = player:WaitForChild("PlayerGui")
-local ToolPickupGUI = ReplicatedStorage.Assets.UIs:WaitForChild("ToolPickupGUI")
+local ToolPickupGUI = ReplicatedStorage.Assets.UIs:WaitForChild("ToolPickupGUI"):Clone()
+ToolPickupGUI.Enabled = false
+ToolPickupGUI.Adornee = nil
+ToolPickupGUI.ResetOnSpawn = false
+ToolPickupGUI.Parent = PlayerGui
+local pickupTarget = nil
+local pickupButtonHovered = false
 local zoneNameLabel = PlayerGui:WaitForChild("HUD").Location.TextLabel
 local TI = TweenInfo.new(1, Enum.EasingStyle.Linear)
 local lastRoomName = nil
-local vc_enabled = true;
 local roomdb = false
 
 local function updateZoneName(newZoneName)
@@ -68,22 +64,19 @@ local function updateZoneName(newZoneName)
 	else
 		game:GetService("SoundService").AmbientReverb = Enum.ReverbType.LivingRoom
 	end
-	
+
 	zoneNameLabel.Text = "" .. newZoneName
 	zoneNameLabel.TextTransparency = 1
 
-	local tween = TweenService:Create(zoneNameLabel, TI, {TextTransparency = 0.83})
+	local tween = TweenService:Create(zoneNameLabel, TI, { TextTransparency = 0.83 })
 	tween:Play()
 	tween.Completed:Wait()
 end
 
 local function ToolPickupGuiClicked()
-	if mouse.Target then
-		if mouse.Target.Parent:GetAttribute("tool") then
-			if mouse.Target.Parent then
-				Network:FireServer("PickupItem", mouse.Target.Parent)
-			end
-		end
+	local target = pickupTarget
+	if ToolPickupGUI.Enabled and target and target:IsDescendantOf(workspace) then
+		Network:FireServer("PickupItem", target)
 	end
 end
 
@@ -98,21 +91,22 @@ local function RoomTouched(roomName)
 		task.spawn(function()
 			updateZoneName(roomName)
 		end)
-		
-		Network:FireServer("PlayerLocation", PlayerInsideGhostRoom)
+
 		Network:FireServer("ColdBreath", lastRoomName, roomName)
-		
+
 		lastRoomName = roomName
 		roomdb = false
 	end
 end
 
 local function findFirstAncestorWithToolAttribute(instance)
-	if not instance then return nil end
+	if not instance then
+		return nil
+	end
 
 	local current = instance
-	while current do
-		if current:GetAttribute("tool") ~= nil then
+	while current and current ~= workspace do
+		if current:GetAttribute("tool") or current:GetAttribute("EquipmentId") then
 			return current
 		end
 		current = current.Parent
@@ -122,72 +116,55 @@ local function findFirstAncestorWithToolAttribute(instance)
 end
 
 local function InputChanged()
-	if mouse.Target then
-		local tool = findFirstAncestorWithToolAttribute(mouse.Target)
-		if tool then
-			if tool.Name == "EMF" then
-				ToolPickupGUI.Enabled = true
-				ToolPickupGUI.Adornee = tool.Hover
-			elseif tool.Name == "Spirit Box" then
-				ToolPickupGUI.Enabled = true
-				ToolPickupGUI.Adornee = tool.Hover
-			elseif tool.Name == "Thermometer" then
-				ToolPickupGUI.Enabled = true
-				ToolPickupGUI.Adornee = tool.Hover
-			else
-				ToolPickupGUI.Enabled = true
-				ToolPickupGUI.Adornee = tool
-			end
-		else
-			ToolPickupGUI.Enabled = false
-			ToolPickupGUI.Adornee = nil
-		end
+	if pickupButtonHovered and pickupTarget and pickupTarget:IsDescendantOf(workspace) then
+		return
 	end
+	local tool = findFirstAncestorWithToolAttribute(mouse.Target)
+	if tool and player.Character and tool:IsDescendantOf(player.Character) then
+		tool = nil
+	end
+	local adornee = tool
+		and (
+			tool:FindFirstChild("Hover", true)
+			or (tool:IsA("BasePart") and tool)
+			or tool:FindFirstChildWhichIsA("BasePart", true)
+		)
+	pickupTarget = adornee
+	ToolPickupGUI.Adornee = adornee
+	ToolPickupGUI.Enabled = pickupTarget ~= nil
 end
 
-local function InputEnded(input,isProcessed)
+local function InputEnded(input, isProcessed)
 	if input.KeyCode == Enum.KeyCode.E and not isProcessed then
-		if mouse.Target then
-			if mouse.Target.Parent:GetAttribute("tool") then
-				player.Character:FindFirstChild("Humanoid"):UnequipTools()
-				print("Target is: "..mouse.Target.Parent.Name)
-				Network:FireServer("PickupItem", mouse.Target, mouse.Hit)
-			end
-		end
+		InputChanged()
+		ToolPickupGuiClicked()
 	end
-	
-	if not isProcessed and input.KeyCode == Enum.KeyCode.G and player.Character:FindFirstChildOfClass("Tool") then
+
+	if
+		not isProcessed
+		and input.KeyCode == Enum.KeyCode.G
+		and player.Character:FindFirstChildOfClass("Tool")
+		and not player.Character:FindFirstChildOfClass("Tool"):GetAttribute("EquipmentId")
+	then
 		Network:FireServer("DroppedTool", player.Character:FindFirstChildOfClass("Tool"))
 	end
-	
-	if input.KeyCode == Enum.KeyCode["T"] then 
-		vc_enabled = (not vc_enabled)
-		print("voice "..tostring(vc_enabled))
-		VoiceChat:PublishPause(vc_enabled)
-	end
 end
-
-Network:BindEvents({
-	GhostData = {
-		MatchParams = {},
-		function(_player, data)
-			print(data)
-			GhostRoom = data.Room
-		end
-	}
-})
 
 UserInputService.InputEnded:Connect(InputEnded)
 
---UserInputService.InputBegan:Connect(InputStarted)
-
 UserInputService.InputChanged:Connect(InputChanged)
 
-ToolPickupGUI.TextButton.MouseButton1Click:Connect(ToolPickupGuiClicked)
+ToolPickupGUI.TextButton.MouseEnter:Connect(function()
+	pickupButtonHovered = true
+end)
+ToolPickupGUI.TextButton.MouseLeave:Connect(function()
+	pickupButtonHovered = false
+	InputChanged()
+end)
+ToolPickupGUI.TextButton.Activated:Connect(ToolPickupGuiClicked)
 
 local RoomRegions = game.Workspace.House.RoomRegions
 
--- Cache each region's CFrame and half-size once (regions are static)
 local cachedRegions = {}
 for _, region in ipairs(RoomRegions:GetChildren()) do
 	table.insert(cachedRegions, {
@@ -197,11 +174,13 @@ for _, region in ipairs(RoomRegions:GetChildren()) do
 	})
 end
 
--- Cache torso reference, refresh on respawn
 local torso = nil
+
 local function refreshTorso()
 	local char = player.Character
-	if not char then return end
+	if not char then
+		return
+	end
 	torso = char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso")
 end
 refreshTorso()
@@ -217,9 +196,14 @@ task.spawn(function()
 			for _, region in ipairs(cachedRegions) do
 				local localPos = region.cframe:PointToObjectSpace(pos)
 				local half = region.halfSize
-				if localPos.X > -half.X and localPos.X < half.X
-					and localPos.Y > -half.Y and localPos.Y < half.Y
-					and localPos.Z > -half.Z and localPos.Z < half.Z then
+				if
+					localPos.X > -half.X
+					and localPos.X < half.X
+					and localPos.Y > -half.Y
+					and localPos.Y < half.Y
+					and localPos.Z > -half.Z
+					and localPos.Z < half.Z
+				then
 					RoomTouched(region.name)
 					break
 				end

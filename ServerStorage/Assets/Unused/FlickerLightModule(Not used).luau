@@ -18,8 +18,8 @@ local function lightLoop()
 	while active do
 		local timeamount = math.random(30, 120)
 		local lightpicked = math.random(1, 9)
-		local turnon = math.random(1,15)
-		print("waiting: " .. timeamount.." seconds until eflickering light")
+		local turnon = math.random(1, 15)
+		print("waiting: " .. timeamount .. " seconds until eflickering light")
 		wait(timeamount)
 		print("Flickered light")
 		if lightpicked == 1 then

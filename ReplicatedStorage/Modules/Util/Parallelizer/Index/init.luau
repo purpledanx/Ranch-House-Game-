@@ -8,90 +8,151 @@ local Deserializer = require(script.Utils.Deserializer)
 
 local Index = {}
 
-function Index.ListenToTask(actor: Actor, taskName: string, callback: (taskId: number, memory: SharedTable?, ...Types.SharedTableValues) -> {Types.SerializableValues}, cacheLocalMemory: boolean)
-	assert(not taskName:match('%-parallelizer%-internal%-def$'), 'Task name cannot end with "-parallelizer-internal"')
-	assert(not taskName:match('%-parallelizer%-internal%-mem$'), 'Task name cannot end with "-parallelizer-internal-mem"')
+function Index.ListenToTask(
+	actor: Actor,
+	taskName: string,
+	callback: (
+		taskId: number,
+		memory: SharedTable?,
+		...Types.SharedTableValues
+	) -> { Types.SerializableValues },
+	cacheLocalMemory: boolean
+)
+	assert(
+		not taskName:match("%-parallelizer%-internal%-def$"),
+		'Task name cannot end with "-parallelizer-internal"'
+	)
+	assert(
+		not taskName:match("%-parallelizer%-internal%-mem$"),
+		'Task name cannot end with "-parallelizer-internal-mem"'
+	)
 
 	-->> Internal Local Memory
 	local packetDefBytesNeeded: number
-	local packetDefData: {string} = {}
-	local packetBytesData: {number} = {}
+	local packetDefData: { string } = {}
+	local packetBytesData: { number } = {}
 
 	-->> User Local Memory
 	local userMemory: SharedTable
 
 	if cacheLocalMemory then
-		actor:BindToMessageParallel(`{taskName}-parallelizer-internal-mem`, function(memory: SharedTable)
-			userMemory = memory
-		end)
+		actor:BindToMessageParallel(
+			`{taskName}-parallelizer-internal-mem`,
+			function(memory: SharedTable)
+				userMemory = memory
+			end
+		)
 	end
 
-	actor:BindToMessageParallel(`{taskName}-parallelizer-internal-def`, function(packetDefBuf: buffer, packetBytesBuf: buffer, packetDefCount: number, bytesNeeded: number)
-		packetDefBytesNeeded = bytesNeeded
+	actor:BindToMessageParallel(
+		`{taskName}-parallelizer-internal-def`,
+		function(
+			packetDefBuf: buffer,
+			packetBytesBuf: buffer,
+			packetDefCount: number,
+			bytesNeeded: number
+		)
+			packetDefBytesNeeded = bytesNeeded
 
-		local packetDefCursor = 0
-		local packetBytesCursor = 0
-		
-		debug.profilebegin('deserialize packet def buffer and packet bytes buffer')
+			local packetDefCursor = 0
+			local packetBytesCursor = 0
 
-		for _ = 1, packetDefCount do
-			packetDefCursor = Deserializer.deserializeToTable(packetDefBuf, packetDefCursor, 'str', packetDefData)
-			packetBytesCursor = tonumber(Deserializer.deserializeToTable(packetBytesBuf, packetBytesCursor, 'u32', packetBytesData)) :: number
-		end
+			debug.profilebegin("deserialize packet def buffer and packet bytes buffer")
 
-		debug.profileend()
-	end)
-
-	actor:BindToMessageParallel(taskName, function(startingTaskId: number, dispatchBuf: buffer, result: SharedTable, ...: Types.SharedTableValues)
-		local threadCount = buffer.readu32(dispatchBuf, 0)
-		local batchSize = buffer.readu32(dispatchBuf, 4)
-
-		debug.profilebegin('batch task callback fire')
-		
-		local responses = table.create(batchSize)
-		for taskId = startingTaskId, math.min(startingTaskId + (batchSize - 1), threadCount) do
-			local res = callback(taskId, userMemory, ...)
-			
-			assert(type(responses) == 'table', 'Expected a table for task callback return value')
-
-			table.insert(responses, res)
-		end
-
-		task.desynchronize()
-		
-		debug.profileend()
-
-		-- TODO: optimize big batches of data
-		debug.profilebegin('packet batch buffer serialization')
-		
-		local cursor = 0
-		local size = packetDefBytesNeeded * batchSize
-		local batchBuf: buffer = buffer.create(size)
-
-		local packetDefLen = #packetDefData
-		
-		for batch = 1, batchSize do
-			local responseBatch = responses[batch]
-
-			for dataIndex = 1, packetDefLen do
-				local dataType: string = packetDefData[dataIndex]
-				
-				assert(dataType ~= nil, 'Task return callback value out of bounds')
-				batchBuf, cursor, size = Serializer.SerializeToBuffer(responseBatch[dataIndex], dataType, cursor, batchBuf, size, packetBytesData[dataIndex], true)
+			for _ = 1, packetDefCount do
+				packetDefCursor = Deserializer.deserializeToTable(
+					packetDefBuf,
+					packetDefCursor,
+					"str",
+					packetDefData
+				)
+				packetBytesCursor = tonumber(
+					Deserializer.deserializeToTable(
+						packetBytesBuf,
+						packetBytesCursor,
+						"u32",
+						packetBytesData
+					)
+				) :: number
 			end
-		end
-		
-		debug.profileend()
 
-		result[((startingTaskId-1) // batchSize)+1] = buffer.tostring(batchBuf)
-	end)
+			debug.profileend()
+		end
+	)
+
+	actor:BindToMessageParallel(
+		taskName,
+		function(
+			startingTaskId: number,
+			dispatchBuf: buffer,
+			result: SharedTable,
+			...: Types.SharedTableValues
+		)
+			local threadCount = buffer.readu32(dispatchBuf, 0)
+			local batchSize = buffer.readu32(dispatchBuf, 4)
+
+			debug.profilebegin("batch task callback fire")
+
+			local responses = table.create(batchSize)
+			for taskId = startingTaskId, math.min(startingTaskId + (batchSize - 1), threadCount) do
+				local res = callback(taskId, userMemory, ...)
+
+				assert(
+					type(responses) == "table",
+					"Expected a table for task callback return value"
+				)
+
+				table.insert(responses, res)
+			end
+
+			task.desynchronize()
+
+			debug.profileend()
+
+			-- TODO: optimize big batches of data
+			debug.profilebegin("packet batch buffer serialization")
+
+			local cursor = 0
+			local size = packetDefBytesNeeded * batchSize
+			local batchBuf: buffer = buffer.create(size)
+
+			local packetDefLen = #packetDefData
+
+			for batch = 1, batchSize do
+				local responseBatch = responses[batch]
+
+				for dataIndex = 1, packetDefLen do
+					local dataType: string = packetDefData[dataIndex]
+
+					assert(dataType ~= nil, "Task return callback value out of bounds")
+					batchBuf, cursor, size = Serializer.SerializeToBuffer(
+						responseBatch[dataIndex],
+						dataType,
+						cursor,
+						batchBuf,
+						size,
+						packetBytesData[dataIndex],
+						true
+					)
+				end
+			end
+
+			debug.profileend()
+
+			result[((startingTaskId - 1) // batchSize) + 1] = buffer.tostring(batchBuf)
+		end
+	)
 end
 
-function Index.CreateTaskCoordinator(workerScript: Script & LocalScript, actorStorage: Instance, actorCount: number)
-	local actors: {Actor} = table.create(actorCount)
+function Index.CreateTaskCoordinator(
+	workerScript: Script & LocalScript,
+	actorStorage: Instance,
+	actorCount: number
+)
+	local actors: { Actor } = table.create(actorCount)
 
 	for _ = 1, actorCount do
-		local actor = Instance.new('Actor')
+		local actor = Instance.new("Actor")
 		local worker = workerScript:Clone()
 		worker.Parent = actor
 		worker.Enabled = true
@@ -101,10 +162,10 @@ function Index.CreateTaskCoordinator(workerScript: Script & LocalScript, actorSt
 	end
 
 	return table.freeze(setmetatable({
-		actorCount = actorCount;
-		actors = actors;
-		connections = {};
-	}, {__index = TaskCoordinator}))
+		actorCount = actorCount,
+		actors = actors,
+		connections = {},
+	}, { __index = TaskCoordinator }))
 end
 
 local DataTypeFolder = script.DataTypes

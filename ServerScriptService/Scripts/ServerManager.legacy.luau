@@ -1,251 +1,156 @@
---Services--
+-- Connects player data, party setup, and equipment interaction requests.
+local Players = game:GetService("Players")
 local DataStoreService = game:GetService("DataStoreService")
+local ServerScriptService = game:GetService("ServerScriptService")
 local DataStore = DataStoreService:GetDataStore("Main")
-local RunService = game:GetService("RunService")
-local TeleportService = game:GetService("TeleportService")
-local VoiceChatService = game:GetService("VoiceChatService")
 
---Refrences--
-local ServerScriptService = game.ServerScriptService
-local ReplicatedStorage = game.ReplicatedStorage
-local ServerStorage = game.ServerStorage
-local BindableEvents = ServerStorage.BindableEvents
+local Runtime = require(ServerScriptService.GhostSystem.Runtime)
+local Pickup = require(ServerScriptService.EquipmentSystem.Pickup)
+local Network = require(game.ReplicatedStorage.Modules.Util.Network)
+local PlayerDataManager = require(ServerScriptService.Modules.PlayerDataManager)
+local ServerDataManager = require(ServerScriptService.Modules.ServerDataManager)
 
---Modules--
---local GameServer = require(ServerScriptService.Modules.GameServer)
-local GhostManager = require(ServerScriptService.Modules.GhostManager)
-local DoorModule = require(ServerScriptService.Modules.DoorManager)
-local GhostDataModule = require(ServerScriptService.Modules.GhostDataModule)
-local Network = require(ReplicatedStorage.Modules.Util.Network)
-local PlayerDataManager = require(ServerScriptService.PlayerDataManager)
-local ServerDataManager = require(ServerScriptService.ServerDataManager)
+local loadedProfiles = {}
+local savingProfiles = {}
 
---Variables--
-local Character:Model = nil
-local Humanoid:Humanoid = nil
-local ghostType = ""
-local lastResponse = ""
-local GhostData = GhostDataModule.GetGhostData()
+local function createBreathPart(character)
+	local template = script:FindFirstChild("BreathPart")
+	local head = character:WaitForChild("Head", 10)
 
-local ghostAge = ""
-local enteredRooms = {}
-local PartyId = ""
-local ServerData = {}
-local ErrorTime = 0
-
---Temp--
-
-local DataAddedToGameServer = false
-
---Game Setup--
-
---Functions--
-local function CreateAudioAssets(player:Player)
-	local PlayerAudio = player.PlayerGui:WaitForChild("PlayerAudio")
-	PlayerAudio.AudioDeviceOutput.Player = player
-	PlayerAudio.Wires.LeftToOutput.SourceInstance = player.Character:WaitForChild("LeftListener").LeftListener
-	PlayerAudio.Wires.LeftToOutput.SourceInstance = player.Character:WaitForChild("RightListener").RightListener
-	player.Character:WaitForChild("AudioEmitter").Parent = player.Character.Head
-end
-
-local function DropTool(player,tool)
-	print("Received, dropping tool..")
-	if tool and ServerStorage.Tools:FindFirstChild(tool.Name) and player.Character:FindFirstChild(tool.Name) then
-		tool:Destroy()
-		local clone = game.ServerStorage.ToolModels[tool.Name]:Clone()
-		local character = player.Character
-		local humanoidrootpart = character:FindFirstChild("HumanoidRootPart")
-
-		if humanoidrootpart then
-			local offset = Vector3.new(0, 0, -2)
-
-			local playerLookVector = humanoidrootpart.CFrame.lookVector
-			local spawnPosition = humanoidrootpart.Position - (playerLookVector * offset)
-			clone.Parent = game.Workspace.Tools
-			clone:SetPrimaryPartCFrame(CFrame.new(spawnPosition))
-			clone:SetPrimaryPartCFrame(clone:GetPrimaryPartCFrame() * CFrame.Angles(0, math.rad(180), 0))
-			wait(1)
-			for _, part in ipairs(clone:GetDescendants()) do
-				if part:IsA("BasePart") then
-					part.Anchored = true
-				end
-			end
-		end
+	if not template or not head or head:FindFirstChild("BreathPart") then
+		return
 	end
+
+	local breath = template:Clone()
+	breath.CanCollide = false
+	breath.CanQuery = false
+	breath.CastShadow = false
+	breath.Breath.Enabled = false
+	breath.Parent = head
+
+	local weld = Instance.new("Weld", breath)
+	weld.Part0 = breath
+	weld.Part1 = head
 end
 
-local function SendPartyId(player, DataId:string, Leader:boolean)
-	if type(DataId) ~= "string" then
-		PartyId = "Invalid Id"
-		PlayerDataManager.SetValue(player, "CurrentPartyId", PartyId)
-		PlayerDataManager.SetValue(player, "isPartyLeader", Leader)
-		ServerDataManager.SetValue("DataLoaded", true)
-	else
-		PartyId = DataId
-		ServerDataManager.SetValue("PartyValues.PartyID", PartyId)
-		PlayerDataManager.SetValue(player, "CurrentPartyId", PartyId)
-		PlayerDataManager.SetValue(player, "isPartyLeader", Leader)
-		ServerDataManager.SetValue("DataLoaded", true)
-	end
-	print(PartyId)
-end
-
-local function equiptool(player:Player, item, mousetarget)	
-	local clone = item:Clone()
-	clone.Parent = player.Backpack
-	print("Equipping")
-	player.Character:FindFirstChildOfClass("Humanoid"):EquipTool(clone)
-	mousetarget:Destroy()
-end
-
-local function PickupItem(player, mousetarget, mousehit)
-	local item = game.ServerStorage.Tools:FindFirstChild(mousetarget.Parent.Name)
-	if not item then warn("Couldnt Find Tool") return end
-	
-	local character:Model = player.Character
-	local humanoid = character:FindFirstChild("Humanoid")
-	local distanceFromItem = (player.Character.PrimaryPart.Position - mousehit.Position).magnitude
-	print(distanceFromItem)
-	-- check distance
-
-	if distanceFromItem <= 5 then
-		local backpack = player.Backpack
-		local numItemsInBackpack = #backpack:GetChildren()
-		print("player has "..numItemsInBackpack.." items in his backpack")
-		-- check amount of tools in backpack
-		if numItemsInBackpack < 4 then
-			print("fetching")
-
-			-- equip tool
-			if item.Name == "GhostBook" then
-				print("picking up")
-				equiptool(player, item, mousetarget.Parent, humanoid)
-				if game.Workspace.BookPlacement:FindFirstChild("OpenedBook") then
-					game.Workspace.BookPlacement:FindFirstChild("OpenedBook"):Destroy()
-				end
-			else
-				equiptool(player, item, mousetarget.Parent, humanoid)
-			end
-		end
-	else
-		warn("player is too far to pick up tool")
-	end
-end
-
-local function ComputationError(ErrorType,Model:Model)
-	if os.time() - ErrorTime  >= 1 then
-		ErrorTime = os.time()
-		local Room = ServerDataManager.GetValue("GhostValues.Evidence.StartingRoom")
-		local GhostSpawingPoints = game.Workspace.House.GhostSpawingPoints
-
-		Model.PrimaryPart.Position = GhostSpawingPoints[Room].Position
-	end
-end
-
---[[ VoiceChatInternal doesn't work
-local function ChangeVoiceChatGui(VoiceEnabled:boolean,player)
-	VoiceEnabled = VoiceEnabled or false
-	if not VoiceEnabled then
-		VoiceChatInternal:SubscribePauseAll(false)
-		task.delay(2,function()
-			RemoteEvents.SetBubbleChatSettings:FireAllClients()
-		end)
-	else
-		VoiceChatInternal:SubscribePauseAll(true)
-	end
-end
-]]
-
-function Look(player, neckC0, waistC0, NeckPosition)
-	--[[for key, value in pairs(game.Players:GetChildren()) do
-		if value ~= player and (value.Character.Head.Position - player.Character.Head.Position).Magnitude < 10 then
-			game.ReplicatedStorage.RemoteEvents.Look:FireClient(value, player, neckCFrame)
-		end
-	end]]
-	
-	Network:FireAllClients("Look", player, neckC0, waistC0, NeckPosition)
-end
-
-local function DoorOpen()
-	local parms = GhostManager.newGhostParms(1,"BEDROOM 1")
-	local obj = GhostManager.new(parms)
-	local event:BindableEvent = BindableEvents:WaitForChild("Error")
-	if event then
-		event.Event:Connect(ComputationError)
-		while task.wait(0.1) do
-			obj:PathGhost()
-		end
-	end
-end
-
---Connections--
-
-Network:BindEvents({
-	PickupItem = PickupItem,
-	SendPartyId = SendPartyId,
-	Look = Look,
-	DroppedTool = DropTool,
-})
-
-BindableEvents.DoorOpen.Event:Connect(DoorOpen)
-
-local function CreateBreathPart(character)
-	print("Creating")
-	local BreathPart = script.BreathPart:Clone()
-	BreathPart.CanCollide = false
-	BreathPart.CanQuery = false
-	BreathPart.CastShadow = false
-	BreathPart.Breath.Enabled = false
-	BreathPart.Parent = character:WaitForChild("Head")
-	local Weld = Instance.new("Weld")
-	Weld.Parent = BreathPart
-	Weld.Part0 = BreathPart
-	Weld.Part1 = character.Head
-end
-
-game.Players.PlayerAdded:Connect(function(player)
+local function addPlayer(player)
 	PlayerDataManager.CreatePlayerValues(player)
-	CreateAudioAssets(player)
-	CreateBreathPart(player.Character)
-	
-	player.CharacterAdded:Connect(function(character)
-		CreateBreathPart(character)
-	end)
-	
-	--[[ VoiceChatInternal Doesn't work
-	if ServerDataManager.GetValue("DataLoaded") and not DataAddedToGameServer then
-		DataAddedToGameServer = true
-		GameServer:GlobalToLocalServer(PartyId)
-		if GameServer:GetPartyInfo(PartyId) then
-			ChangeVoiceChatGui(GameServer:GetPartyInfo(PartyId)["VoiceEnabled"],player)
-		else
-			ChangeVoiceChatGui(false,player)
-		end
+	player.CharacterAdded:Connect(createBreathPart)
+
+	if player.Character then
+		task.spawn(createBreathPart, player.Character)
 	end
-	]]
-	
-	--Get data
-	local Success, data = pcall(function()
+
+	local success, data = pcall(function()
 		return DataStore:GetAsync(player.UserId)
 	end)
 
-	if Success and data then
-		PlayerDataManager.SetValue(player, "PlayerXP", data["XP"])
+	if not player.Parent then
+		return
 	end
-end)
 
-game.Players.PlayerRemoving:Connect(function(player)
-	local data = {}
-	data["XP"] = PlayerDataManager.GetValue(player, "PlayerXP") or 0
+	loadedProfiles[player] = success
+	Runtime.Inventory:Load(
+		player,
+		success and type(data) == "table" and data.EquipmentInventory or nil
+	)
 
-	local Success, Failure = pcall(function()
-		DataStore:SetAsync(player.UserId,data)
+	if success and type(data) == "table" then
+		PlayerDataManager.SetValue(player, "PlayerXP", data.XP or 0)
+	elseif not success then
+		warn(
+			"Player data could not be loaded; saving is disabled for this session: " .. player.Name
+		)
+	end
+end
+
+local function savePlayer(player)
+	if not loadedProfiles[player] or savingProfiles[player] then
+		return
+	end
+
+	savingProfiles[player] = true
+	local runtime = Runtime
+	runtime.Inventory:SettleContributor(player.UserId, runtime.DeadUserIds[player.UserId] == true)
+	local xp = PlayerDataManager.GetValue(player, "PlayerXP") or 0
+	local inventory = runtime.Inventory:Snapshot(player)
+
+	local success, message = pcall(function()
+		DataStore:UpdateAsync(player.UserId, function(previous)
+			previous = type(previous) == "table" and previous or {}
+			previous.XP = xp
+			previous.EquipmentInventory = inventory
+			return previous
+		end)
 	end)
+
+	savingProfiles[player] = nil
+
+	if not success then
+		warn("Player data could not be saved: " .. tostring(message))
+	end
+end
+
+Network:BindEvents({
+
+	PickupItem = function(player, target)
+		local ok, reason = Pickup.Pickup(player, target, Runtime.Equipment)
+		if not ok then
+			warn("[PickupItem] " .. tostring(reason))
+		end
+	end,
+
+	DroppedTool = function(player, tool)
+		local ok, reason = Pickup.Drop(player, tool, Runtime.Equipment)
+		if not ok then
+			warn("[DroppedTool] " .. tostring(reason))
+		end
+	end,
+
+	SendPartyId = function(player, id, leader)
+		if type(id) ~= "string" or #id > 100 then
+			return
+		end
+		PlayerDataManager.SetValue(player, "CurrentPartyId", id)
+		PlayerDataManager.SetValue(player, "isPartyLeader", leader == true)
+		ServerDataManager.SetValue("PartyValues.PartyID", id)
+		ServerDataManager.SetValue("DataLoaded", true)
+	end,
+
+	Look = function(player, neck, waist, position)
+		if
+			typeof(neck) == "CFrame"
+			and (waist == nil or typeof(waist) == "CFrame")
+			and typeof(position) == "CFrame"
+		then
+			Network:FireAllClients("Look", player, neck, waist, position)
+		end
+	end,
+})
+
+Players.PlayerAdded:Connect(addPlayer)
+
+for _, player in ipairs(Players:GetPlayers()) do
+	task.spawn(addPlayer, player)
+end
+
+Players.PlayerRemoving:Connect(function(player)
+	savePlayer(player)
+	loadedProfiles[player] = nil
 	PlayerDataManager.CleanupPlayerValues(player)
 end)
 
 game:BindToClose(function()
-	if not RunService:IsStudio() then
-
+	local pending = 0
+	for _, player in ipairs(Players:GetPlayers()) do
+		pending += 1
+		task.spawn(function()
+			savePlayer(player)
+			pending -= 1
+		end)
+	end
+	local deadline = os.clock() + 25
+	while pending > 0 and os.clock() < deadline do
+		task.wait(0.1)
 	end
 end)

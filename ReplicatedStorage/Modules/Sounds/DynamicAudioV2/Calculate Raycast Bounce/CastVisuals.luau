@@ -17,15 +17,21 @@ function CastVisualiser:Hide()
 	self.CastOriginPart.Parent = nil
 end
 
-function CastVisualiser:Draw(Origin: Vector3, Direction: Vector3, Magnitude: Vector3, Transparnecy: number)
+function CastVisualiser:Draw(
+	Origin: Vector3,
+	Direction: Vector3,
+	Magnitude: Vector3,
+	Transparnecy: number
+)
 	local self: CastVisualiserPrivate = self
-	
-	self.LineVisual.CFrame = CFrame.lookAt(Origin, (Direction.Unit*Magnitude)+Origin)
+
+	self.LineVisual.CFrame = CFrame.lookAt(Origin, (Direction.Unit * Magnitude) + Origin)
 
 	self.LineVisual.Length = Magnitude
 	self.LineVisual.Transparency = Transparnecy
-	
-	self.ConeVisual.CFrame = CFrame.lookAt(Origin, (Direction.Unit*Magnitude)+Origin) * CFrame.new(0, 0, -Magnitude)
+
+	self.ConeVisual.CFrame = CFrame.lookAt(Origin, (Direction.Unit * Magnitude) + Origin)
+		* CFrame.new(0, 0, -Magnitude)
 end
 
 export type CastVisualiser = typeof(CastVisualiser)
@@ -33,13 +39,12 @@ type CastVisualiserPrivate = CastVisualiser & {
 	Color: Color3,
 	WorldRoot: WorldRoot,
 	CastOriginPart: BasePart,
-	
+
 	LineVisual: LineHandleAdornment,
 	ConeVisual: ConeHandleAdornment,
 	BoxVisual: BoxHandleAdornment,
 	SphereVisual: SphereHandleAdornment,
 }
-
 
 -- // Main
 local Visuals = {}
@@ -51,17 +56,17 @@ local Visuals = {}
 
 --]]
 
-local Meta = {__index = CastVisualiser}
+local Meta = { __index = CastVisualiser }
 
 function Visuals.new(Color: Color3?, Parent: Instance?): CastVisualiser
 	local self: CastVisualiserPrivate = setmetatable({
 		Color = Color or Color3.new(0, 0, 1),
 		WorldRoot = workspace,
 	}, Meta)
-	
+
 	-- Origin Part
 	local CastOriginPart = Parent:FindFirstChild("CastOriginPart")
-	
+
 	if not CastOriginPart then
 		CastOriginPart = Instance.new("Part")
 		CastOriginPart.Name = "CastOriginPart"
@@ -75,7 +80,7 @@ function Visuals.new(Color: Color3?, Parent: Instance?): CastVisualiser
 	end
 
 	self.CastOriginPart = CastOriginPart
-	
+
 	-- Visuals
 	local LineHandleAdornment = Instance.new("LineHandleAdornment")
 	LineHandleAdornment.Color3 = self.Color
@@ -86,7 +91,7 @@ function Visuals.new(Color: Color3?, Parent: Instance?): CastVisualiser
 	LineHandleAdornment.Adornee = CastOriginPart
 	LineHandleAdornment.Parent = CastOriginPart
 	self.LineVisual = LineHandleAdornment
-	
+
 	local ConeHandleAdornmnet = Instance.new("ConeHandleAdornment")
 	ConeHandleAdornmnet.Color3 = self.Color
 	ConeHandleAdornmnet.AlwaysOnTop = ALWAYS_ON_TOP
@@ -98,7 +103,7 @@ function Visuals.new(Color: Color3?, Parent: Instance?): CastVisualiser
 	ConeHandleAdornmnet.Adornee = CastOriginPart
 	ConeHandleAdornmnet.Parent = CastOriginPart
 	self.ConeVisual = ConeHandleAdornmnet
-	
+
 	return self
 end
 

@@ -29,7 +29,11 @@ type QueueEntry = {
 	callback: Callback,
 }
 
-function ThreadQueue.new(timeBetween: number?, maxQueueLength: number?, enableConcurrency: boolean?): ClassType
+function ThreadQueue.new(
+	timeBetween: number?,
+	maxQueueLength: number?,
+	enableConcurrency: boolean?
+): ClassType
 	local self = {
 		_queue = {},
 		_queueRunning = false,

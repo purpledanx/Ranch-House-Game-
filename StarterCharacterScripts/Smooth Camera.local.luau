@@ -16,25 +16,37 @@ local FreeMouse = false
 local MoveForward, MoveLeft, MoveBack, MoveRight, ShiftPressed = false, false, false, false, false
 local PKeyPressed = false
 
-local MouseToggleSettings = {allowed = true; activationKey = Enum.KeyCode.V;}
+local MouseToggleSettings = { allowed = true, activationKey = Enum.KeyCode.V }
 
 local WalkSpeeds = {
-	enabled = false; -- Walk Speed Directions Cause Why Not :3
-	walkSpeed = 6;
-	backwardSpeed = 4;
-	sideSpeed = 5;
-	diagonalSpeed = 5;
-	runSpeed = 0;
-	runningFOV = 85;
+	enabled = false, -- Walk Speed Directions Cause Why Not :3
+	walkSpeed = 6,
+	backwardSpeed = 4,
+	sideSpeed = 5,
+	diagonalSpeed = 5,
+	runSpeed = 0,
+	runningFOV = 85,
 }
 
 local KeyBindings = {
-	[Enum.KeyCode.W] = function() MoveForward = true end,
-	[Enum.KeyCode.A] = function() MoveLeft = true end,
-	[Enum.KeyCode.S] = function() MoveBack = true end,
-	[Enum.KeyCode.D] = function() MoveRight = true end,
-	[Enum.KeyCode.LeftShift] = function() ShiftPressed = true end,
-	[Enum.KeyCode.P] = function() PKeyPressed = true end
+	[Enum.KeyCode.W] = function()
+		MoveForward = true
+	end,
+	[Enum.KeyCode.A] = function()
+		MoveLeft = true
+	end,
+	[Enum.KeyCode.S] = function()
+		MoveBack = true
+	end,
+	[Enum.KeyCode.D] = function()
+		MoveRight = true
+	end,
+	[Enum.KeyCode.LeftShift] = function()
+		ShiftPressed = true
+	end,
+	[Enum.KeyCode.P] = function()
+		PKeyPressed = true
+	end,
 }
 
 local MouseSensitivity = 1.2
@@ -48,7 +60,7 @@ local Camera = game.Workspace.CurrentCamera
 Camera.CameraType = Enum.CameraType.Scriptable
 local PreviousLookVector = Camera.CFrame.LookVector
 
-local HeadOffset = CFrame.new(0,1,0.5)
+local HeadOffset = CFrame.new(0, 1, 0.5)
 local CamPos, TargetCamPos = Camera.CoordinateFrame.p, Camera.CoordinateFrame.p
 local AngleX, TargetAngleX = 0, 0
 local AngleY, TargetAngleY = 0, 0
@@ -82,12 +94,12 @@ local Vect3 = Vector3.new()
 UserSettings().GameSettings.RotationType = Enum.RotationType.CameraRelative
 
 -- Functions
-local function DegreesToDot() 
-	return math.cos(math.rad(AllowedRange)) 
+local function DegreesToDot()
+	return math.cos(math.rad(AllowedRange))
 end
 
 local function Lerp(a, b, t)
-	return a * (1-t) + (b*t)
+	return a * (1 - t) + (b * t)
 end
 
 function UpdateCharacterTransparency()
@@ -118,11 +130,12 @@ function UpdateCharacterTransparency()
 end
 
 local function UpdateAngles(delta)
-	local adjustedDelta = Vector2.new(delta.X / MouseSensitivity, delta.Y / MouseSensitivity) * Smoothness
+	local adjustedDelta = Vector2.new(delta.X / MouseSensitivity, delta.Y / MouseSensitivity)
+		* Smoothness
 	local newX = TargetAngleX - adjustedDelta.Y
 	TargetAngleX = math.clamp(newX, -80, 80)
 	TargetAngleY = (TargetAngleY - adjustedDelta.X) % 360
-	
+
 	adjustedDelta = nil
 	newX = nil
 end
@@ -130,9 +143,14 @@ end
 local function UpdateNeck(CameraDirection, IsR15)
 	local CommonC0 = CFNew(0, YOffset, 0)
 	if IsR15 then
-		Neck.C0 = CommonC0 * CFAng(0, -asin(CameraDirection.X), 0) * CFAng(asin(CameraDirection.Y), 0, 0)
+		Neck.C0 = CommonC0
+			* CFAng(0, -asin(CameraDirection.X), 0)
+			* CFAng(asin(CameraDirection.Y), 0, 0)
 	else
-		Neck.C0 = CommonC0 * CFAng(3 * math.pi / 2, 0, math.pi) * CFAng(0, 0, -asin(CameraDirection.X)) * CFAng(-asin(CameraDirection.Y), 0, 0)
+		Neck.C0 = CommonC0
+			* CFAng(3 * math.pi / 2, 0, math.pi)
+			* CFAng(0, 0, -asin(CameraDirection.X))
+			* CFAng(-asin(CameraDirection.Y), 0, 0)
 	end
 end
 
@@ -146,8 +164,9 @@ local function UpdateCameraWhileRunning()
 		* CFrame.Angles(0, math.rad(AngleY), 0)
 		* CFrame.Angles(math.rad(AngleX), 0, 0)
 		* HeadOffset
-	
-	HumanoidRootPart.CFrame = CFrame.new(HumanoidRootPart.CFrame.Position) * CFrame.Angles(0, math.rad(AngleY), 0)
+
+	HumanoidRootPart.CFrame = CFrame.new(HumanoidRootPart.CFrame.Position)
+		* CFrame.Angles(0, math.rad(AngleY), 0)
 	UpdateCharacterTransparency()
 end
 
@@ -157,21 +176,42 @@ local function HandleHeadBobbing(deltaTime)
 		Bobbing:Disconnect()
 		return
 	end
-	local RootMagnitude = HumanoidRootPart and Vector3.new(HumanoidRootPart.Velocity.X, 0, HumanoidRootPart.Velocity.Z).Magnitude or 0
+	local RootMagnitude = HumanoidRootPart
+			and Vector3.new(HumanoidRootPart.Velocity.X, 0, HumanoidRootPart.Velocity.Z).Magnitude
+		or 0
 	local CalcRootMagnitude = math.min(RootMagnitude, 50)
 	if deltaTime > 3 then
 		Func1 = 0
 		Func2 = 0
 	else
-		Func1 = Lerp(Func1, math.cos(tick() * 0.5 * math.random(10, 15)) * (math.random(5, 20) / 200) * deltaTime, 0.05 * deltaTime)
-		Func2 = Lerp(Func2, math.cos(tick() * 0.5 * math.random(5, 10)) * (math.random(2, 10) / 200) * deltaTime, 0.05 * deltaTime)
+		Func1 = Lerp(
+			Func1,
+			math.cos(tick() * 0.5 * math.random(10, 15)) * (math.random(5, 20) / 200) * deltaTime,
+			0.05 * deltaTime
+		)
+		Func2 = Lerp(
+			Func2,
+			math.cos(tick() * 0.5 * math.random(5, 10)) * (math.random(2, 10) / 200) * deltaTime,
+			0.05 * deltaTime
+		)
 	end
-	Camera.CFrame = Camera.CFrame 
-		* CFrame.fromEulerAnglesXYZ(0, 0, math.rad(Func3)) 
-		* CFrame.fromEulerAnglesXYZ(math.rad(Func4 * deltaTime), math.rad(Val * deltaTime), Val2) 
-		* CFrame.Angles(0, 0, math.rad(Func4 * deltaTime * (CalcRootMagnitude / 5))) 
+	Camera.CFrame = Camera.CFrame
+		* CFrame.fromEulerAnglesXYZ(0, 0, math.rad(Func3))
+		* CFrame.fromEulerAnglesXYZ(math.rad(Func4 * deltaTime), math.rad(Val * deltaTime), Val2)
+		* CFrame.Angles(0, 0, math.rad(Func4 * deltaTime * (CalcRootMagnitude / 5)))
 		* CFrame.fromEulerAnglesXYZ(math.rad(Func1), math.rad(Func2), math.rad(Func2 * 10))
-	Val2 = math.clamp(Lerp(Val2, -Camera.CFrame:VectorToObjectSpace((HumanoidRootPart.Velocity or Vector3.new()) / math.max(Humanoid.WalkSpeed, 0.01)).X * 0.08, 0.1 * deltaTime), -0.35, 0.2)
+	Val2 = math.clamp(
+		Lerp(
+			Val2,
+			-Camera.CFrame:VectorToObjectSpace(
+					(HumanoidRootPart.Velocity or Vector3.new())
+						/ math.max(Humanoid.WalkSpeed, 0.01)
+				).X * 0.08,
+			0.1 * deltaTime
+		),
+		-0.35,
+		0.2
+	)
 	Func3 = Lerp(Func3, math.clamp(InputService:GetMouseDelta().X, -5, 5), 0.25 * deltaTime)
 	Func4 = Lerp(Func4, math.sin(tick() * Int) / 5 * math.min(1, Int2 / 10), 0.25 * deltaTime)
 	if RootMagnitude > 1 then
@@ -192,7 +232,10 @@ local function HandleHeadBobbing(deltaTime)
 end
 
 local function ToggleFreeMouse(inputObject)
-	if inputObject.KeyCode == MouseToggleSettings.activationKey and inputObject.UserInputType == Enum.UserInputType.Keyboard then
+	if
+		inputObject.KeyCode == MouseToggleSettings.activationKey
+		and inputObject.UserInputType == Enum.UserInputType.Keyboard
+	then
 		FreeMouse = not FreeMouse and MouseToggleSettings.allowed or false
 	end
 end
@@ -242,7 +285,8 @@ local function HandleWalkSpeed()
 	elseif MoveBack and not MoveForward then
 		NewWalkSpeed = ShiftPressed and WalkSpeeds.runSpeed or WalkSpeeds.backwardSpeed
 		if MoveLeft or MoveRight then
-			NewWalkSpeed = WalkSpeeds.backwardSpeed - (WalkSpeeds.diagonalSpeed - WalkSpeeds.backwardSpeed)
+			NewWalkSpeed = WalkSpeeds.backwardSpeed
+				- (WalkSpeeds.diagonalSpeed - WalkSpeeds.backwardSpeed)
 		end
 	elseif MoveLeft or MoveRight then
 		NewWalkSpeed = WalkSpeeds.sideSpeed
@@ -251,13 +295,18 @@ local function HandleWalkSpeed()
 		end
 	end
 	Humanoid.WalkSpeed = Lerp(Humanoid.WalkSpeed, NewWalkSpeed, EasingTime)
-	FieldOfView = Lerp(FieldOfView, ShiftPressed and WalkSpeeds.runningFOV or DefaultFOV, EasingTime)
+	FieldOfView =
+		Lerp(FieldOfView, ShiftPressed and WalkSpeeds.runningFOV or DefaultFOV, EasingTime)
 end
 
 local function UpdateBlurEffect()
 	local DotProduct = PreviousLookVector:Dot(Camera.CFrame.LookVector)
 	local BlurAmount = (1 - DotProduct) * (MaxBlur / 2)
-	TweenService:Create(BlurEffect, CameraBlurInfo, {Size = (DotProduct >= DegreesToDot()) and 0 or BlurAmount}):Play()
+	TweenService:Create(
+		BlurEffect,
+		CameraBlurInfo,
+		{ Size = (DotProduct >= DegreesToDot()) and 0 or BlurAmount }
+	):Play()
 end
 
 -- Code
@@ -302,20 +351,22 @@ Bobbing = RunService.RenderStepped:Connect(HandleHeadBobbing)
 
 local function UpdatePlayersTorso(player, neckC0, waistC0, NeckPosition)
 	local character = player.Character
-	if not character then return end
+	if not character then
+		return
+	end
 
 	local neck = character.Head:FindFirstChild("Neck", true)
-	local waist = character:FindFirstChild("Waist", true) 
+	local waist = character:FindFirstChild("Waist", true)
 
 	if waist and waistC0 then
-		TweenService:Create(waist, TweenInfo.new(0.1), {C0 = NeckPosition}):Play()
+		TweenService:Create(waist, TweenInfo.new(0.1), { C0 = NeckPosition }):Play()
 	end
 end
 
 local function UpdateNeckAndWaist(CameraDirection, IsR15)
 	local Waist = Character:WaitForChild("UpperTorso"):FindFirstChild("Waist", true)
 	local WaistMultiplier = CFAng(asin(CameraDirection.Y), 0, 0)
-	
+
 	Network:FireServer("Look", Neck.C0, Waist and Waist.C0 or nil, WaistMultiplier)
 end
 
@@ -356,7 +407,7 @@ RunService.RenderStepped:Connect(function()
 
 	PreviousLookVector = Camera.CFrame.LookVector
 	Counter = Counter + 1
-	
+
 	UpdateNeckAndWaist(CameraDirection, IsR15)
 end)
 
@@ -367,6 +418,6 @@ Network:BindEvents({
 			if player.UserId ~= Player.UserId then
 				UpdatePlayersTorso(player, neckC0, waistC0, NeckPosition)
 			end
-		end
-	}
+		end,
+	},
 })

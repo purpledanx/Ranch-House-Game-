@@ -97,11 +97,17 @@ function DataStoreWrapper._onQueuePop(
 	-- Capture the tuple values in a table
 	-- We are using retryAsync here to retry failed calls with an exponential backoff
 	local attemptReturnValues = {
-		retryAsync(function()
-			local dataStore = self:getDataStore()
+		retryAsync(
+			function()
+				local dataStore = self:getDataStore()
 
-			return operation(dataStore)
-		end, self._maxAttempts, self._retryConstant, self._retryExponent, optionalRetryFunctionHandler),
+				return operation(dataStore)
+			end,
+			self._maxAttempts,
+			self._retryConstant,
+			self._retryExponent,
+			optionalRetryFunctionHandler
+		),
 	}
 
 	-- retryAsync returns follow the protected call pattern (success, ...)

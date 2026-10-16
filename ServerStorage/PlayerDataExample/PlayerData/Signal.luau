@@ -89,7 +89,10 @@ function Connection.Disconnect(self: SignalConnection)
 	-- currently sitting on this node will be able to iterate forwards off of
 	-- it, but any subsequent fire calls will not hit it, and it will be GCed
 	-- when no more fire calls are sitting on it.
-	if self._signal._handlerListHead and (self._signal._handlerListHead :: SignalConnection) == self then
+	if
+		self._signal._handlerListHead
+		and (self._signal._handlerListHead :: SignalConnection) == self
+	then
 		self._signal._handlerListHead = self._next
 	else
 		local prev = self._signal._handlerListHead
@@ -106,9 +109,12 @@ end
 local Signal = {}
 Signal.__index = Signal
 
-export type ClassType = typeof(setmetatable({} :: {
-	_handlerListHead: SignalConnection?,
-}, Signal))
+export type ClassType = typeof(setmetatable(
+	{} :: {
+		_handlerListHead: SignalConnection?,
+	},
+	Signal
+))
 
 function Signal.new(): ClassType
 	return setmetatable({

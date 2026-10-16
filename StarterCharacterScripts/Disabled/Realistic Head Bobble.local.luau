@@ -18,7 +18,6 @@ local vect3 = Vector3.new()
 
 Mouse.Icon = "rbxassetid://14401836786"
 
-
 function lerp(a, b, c)
 	return a + (b - a) * c
 end
@@ -29,17 +28,48 @@ bobbing = game:GetService("RunService").RenderStepped:Connect(function(deltaTime
 		bobbing:Disconnect()
 		return
 	end
-	local rootMagnitude = Humanoid.RootPart and Vector3.new(Humanoid.RootPart.Velocity.X, 0, Humanoid.RootPart.Velocity.Z).Magnitude or 0
+	local rootMagnitude = Humanoid.RootPart
+			and Vector3.new(Humanoid.RootPart.Velocity.X, 0, Humanoid.RootPart.Velocity.Z).Magnitude
+		or 0
 	local calcRootMagnitude = math.min(rootMagnitude, 50)
 	if deltaTime > 3 then
 		func1 = 0
 		func2 = 0
 	else
-		func1 = lerp(func1, math.cos(tick() * 0.5 * math.random(10, 15)) * (math.random(5, 20) / 200) * deltaTime, 0.05 * deltaTime)
-		func2 = lerp(func2, math.cos(tick() * 0.5 * math.random(5, 10)) * (math.random(2, 10) / 200) * deltaTime, 0.05 * deltaTime)
+		func1 = lerp(
+			func1,
+			math.cos(tick() * 0.5 * math.random(10, 15)) * (math.random(5, 20) / 200) * deltaTime,
+			0.05 * deltaTime
+		)
+		func2 = lerp(
+			func2,
+			math.cos(tick() * 0.5 * math.random(5, 10)) * (math.random(2, 10) / 200) * deltaTime,
+			0.05 * deltaTime
+		)
 	end
-	Camera.CFrame = Camera.CFrame * (CFrame.fromEulerAnglesXYZ(0, 0, math.rad(func3)) * CFrame.fromEulerAnglesXYZ(math.rad(func4 * deltaTime), math.rad(val * deltaTime), val2) * CFrame.Angles(0, 0, math.rad(func4 * deltaTime * (calcRootMagnitude / 5))) * CFrame.fromEulerAnglesXYZ(math.rad(func1), math.rad(func2), math.rad(func2 * 10)))
-	val2 = math.clamp(lerp(val2, -Camera.CFrame:VectorToObjectSpace((Humanoid.RootPart and Humanoid.RootPart.Velocity or Vector3.new()) / math.max(Humanoid.WalkSpeed, 0.01)).X * 0.08, 0.1 * deltaTime), -0.35, 0.2)
+	Camera.CFrame = Camera.CFrame
+		* (
+			CFrame.fromEulerAnglesXYZ(0, 0, math.rad(func3))
+			* CFrame.fromEulerAnglesXYZ(
+				math.rad(func4 * deltaTime),
+				math.rad(val * deltaTime),
+				val2
+			)
+			* CFrame.Angles(0, 0, math.rad(func4 * deltaTime * (calcRootMagnitude / 5)))
+			* CFrame.fromEulerAnglesXYZ(math.rad(func1), math.rad(func2), math.rad(func2 * 10))
+		)
+	val2 = math.clamp(
+		lerp(
+			val2,
+			-Camera.CFrame:VectorToObjectSpace(
+					(Humanoid.RootPart and Humanoid.RootPart.Velocity or Vector3.new())
+						/ math.max(Humanoid.WalkSpeed, 0.01)
+				).X * 0.08,
+			0.1 * deltaTime
+		),
+		-0.35,
+		0.2
+	)
 	func3 = lerp(func3, math.clamp(UserInputService:GetMouseDelta().X, -5, 5), 0.25 * deltaTime)
 	func4 = lerp(func4, math.sin(tick() * int) / 5 * math.min(1, int2 / 10), 0.25 * deltaTime)
 	if rootMagnitude > 1 then

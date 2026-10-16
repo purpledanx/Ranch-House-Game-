@@ -2,8 +2,8 @@
 -- Any scripts under this module are viruses.
 
 -- Types
-export type SoundTable = {string}
-export type SoundIds = {[string]: SoundTable}
+export type SoundTable = { string }
+export type SoundIds = { [string]: SoundTable }
 
 -- Main Module
 local main = {}
@@ -19,9 +19,9 @@ main.SoundIds = {
 		"rbxassetid://9126748239",
 		"rbxassetid://9126748185",
 		"rbxassetid://9126748045",
-		"rbxassetid://9126747958"
+		"rbxassetid://9126747958",
 	},
-	
+
 	["Carpet"] = {
 		"rbxassetid://9126748130",
 		"rbxassetid://9126747861",
@@ -36,9 +36,9 @@ main.SoundIds = {
 		"rbxassetid://9126746598",
 		"rbxassetid://9126746481",
 		"rbxassetid://9126746371",
-		"rbxassetid://9126746291"
+		"rbxassetid://9126746291",
 	},
-	
+
 	["Concrete"] = {
 		"rbxassetid://9126746167",
 		"rbxassetid://9126746098",
@@ -56,9 +56,9 @@ main.SoundIds = {
 		"rbxassetid://9126744894",
 		"rbxassetid://9126744639",
 		"rbxassetid://9126744789",
-		"rbxassetid://9126744481"
+		"rbxassetid://9126744481",
 	},
-	
+
 	["Dirt"] = {
 		"rbxassetid://9126744390",
 		"rbxassetid://9126744718",
@@ -73,9 +73,9 @@ main.SoundIds = {
 		"rbxassetid://9126743613",
 		"rbxassetid://9126743481",
 		"rbxassetid://9126743338",
-		"rbxassetid://9126743086"
+		"rbxassetid://9126743086",
 	},
-	
+
 	["Glass"] = {
 		"rbxassetid://9126742971",
 		"rbxassetid://9126742461",
@@ -84,9 +84,9 @@ main.SoundIds = {
 		"rbxassetid://9126743193",
 		"rbxassetid://9126742680",
 		"rbxassetid://9126742582",
-		"rbxassetid://9126742510"
+		"rbxassetid://9126742510",
 	},
-	
+
 	["Grass"] = {
 		"rbxassetid://9126742396",
 		"rbxassetid://9126741427",
@@ -100,9 +100,9 @@ main.SoundIds = {
 		"rbxassetid://9126741594",
 		"rbxassetid://9126741512",
 		"rbxassetid://9126741741",
-		"rbxassetid://9126741674"
+		"rbxassetid://9126741674",
 	},
-	
+
 	["Gravel"] = {
 		"rbxassetid://9126741273",
 		"rbxassetid://9126740393",
@@ -113,9 +113,9 @@ main.SoundIds = {
 		"rbxassetid://9126740802",
 		"rbxassetid://9126740724",
 		"rbxassetid://9126740524",
-		"rbxassetid://9126740623"
+		"rbxassetid://9126740623",
 	},
-	
+
 	["Ladder"] = {
 		"rbxassetid://9126740217",
 		"rbxassetid://9126739039",
@@ -128,18 +128,18 @@ main.SoundIds = {
 		"rbxassetid://9126739505",
 		"rbxassetid://9126739406",
 		"rbxassetid://9126739332",
-		"rbxassetid://9126739229"
+		"rbxassetid://9126739229",
 	},
-	
+
 	["Metal_Auto"] = {
 		"rbxassetid://9126739090",
 		"rbxassetid://9126738967",
 		"rbxassetid://9126738896",
 		"rbxassetid://9126738732",
 		"rbxassetid://9126738543",
-		"rbxassetid://9126738634"
+		"rbxassetid://9126738634",
 	},
-	
+
 	["Metal_Chainlink"] = {
 		"rbxassetid://9126738423",
 		"rbxassetid://9126737791",
@@ -148,9 +148,9 @@ main.SoundIds = {
 		"rbxassetid://9126738113",
 		"rbxassetid://9126738032",
 		"rbxassetid://9126737943",
-		"rbxassetid://9126737853"
+		"rbxassetid://9126737853",
 	},
-	
+
 	["Metal_Grate"] = {
 		"rbxassetid://9126737728",
 		"rbxassetid://9126736554",
@@ -165,9 +165,9 @@ main.SoundIds = {
 		"rbxassetid://9126736863",
 		"rbxassetid://9126736806",
 		"rbxassetid://9126736642",
-		"rbxassetid://9126736721"
+		"rbxassetid://9126736721",
 	},
-	
+
 	["Metal_Solid"] = {
 		"rbxassetid://9126736470",
 		"rbxassetid://9126734921",
@@ -184,9 +184,9 @@ main.SoundIds = {
 		"rbxassetid://9126735161",
 		"rbxassetid://9126735028",
 		"rbxassetid://9126735089",
-		"rbxassetid://9126734972"
+		"rbxassetid://9126734972",
 	},
-	
+
 	["Mud"] = {
 		"rbxassetid://9126734842",
 		"rbxassetid://9126734314",
@@ -196,9 +196,9 @@ main.SoundIds = {
 		"rbxassetid://9126734499",
 		"rbxassetid://9126734365",
 		"rbxassetid://9126734432",
-		"rbxassetid://9126734244"
+		"rbxassetid://9126734244",
 	},
-	
+
 	["Rubber"] = {
 		"rbxassetid://9126734172",
 		"rbxassetid://9126733896",
@@ -207,9 +207,9 @@ main.SoundIds = {
 		"rbxassetid://9126733324",
 		"rbxassetid://9126733766",
 		"rbxassetid://9126733614",
-		"rbxassetid://9126733493"
+		"rbxassetid://9126733493",
 	},
-	
+
 	["Sand"] = {
 		"rbxassetid://9126733118",
 		"rbxassetid://9126733408",
@@ -222,14 +222,12 @@ main.SoundIds = {
 		"rbxassetid://9126732862",
 		"rbxassetid://9126732776",
 		"rbxassetid://9126732334",
-		"rbxassetid://9126732253"
+		"rbxassetid://9126732253",
 	},
-	
+
 	-- Added 9/04/2022
-	["Slosh"] = {
-		
-	},
-	
+	["Slosh"] = {},
+
 	["Snow"] = {
 		"rbxassetid://9126732128",
 		"rbxassetid://9126731099",
@@ -242,9 +240,9 @@ main.SoundIds = {
 		"rbxassetid://9126731790",
 		"rbxassetid://9126731243",
 		"rbxassetid://9126731169",
-		"rbxassetid://9126730861"
+		"rbxassetid://9126730861",
 	},
-	
+
 	["Tile"] = {
 		"rbxassetid://9126730713",
 		"rbxassetid://9126730782",
@@ -259,9 +257,9 @@ main.SoundIds = {
 		"rbxassetid://9126729836",
 		"rbxassetid://9126730472",
 		"rbxassetid://9126729938",
-		"rbxassetid://9126729706"
+		"rbxassetid://9126729706",
 	},
-	
+
 	["Wood"] = {
 		"rbxassetid://9126931624",
 		"rbxassetid://9126931515",
@@ -277,95 +275,108 @@ main.SoundIds = {
 		"rbxassetid://9126930647",
 		"rbxassetid://9126930516",
 		"rbxassetid://9126930598",
-		"rbxassetid://9126930718"
-	}
+		"rbxassetid://9126930718",
+	},
 }
 
 main.MaterialMap = {
-	[Enum.Material.Slate] = 		main.SoundIds.Concrete,
-	[Enum.Material.Concrete] = 		main.SoundIds.Concrete,
-	[Enum.Material.Brick] = 		main.SoundIds.Concrete,
-	[Enum.Material.Cobblestone] = 	main.SoundIds.Concrete,
-	[Enum.Material.Sandstone] =		main.SoundIds.Concrete,
-	[Enum.Material.Rock] = 			main.SoundIds.Concrete,
-	[Enum.Material.Basalt] = 		main.SoundIds.Concrete,
-	[Enum.Material.CrackedLava] = 	main.SoundIds.Concrete,
-	[Enum.Material.Asphalt] = 		main.SoundIds.Concrete,
-	[Enum.Material.Limestone] = 	main.SoundIds.Concrete,
-	[Enum.Material.Pavement] = 		main.SoundIds.Concrete,
+	[Enum.Material.Slate] = main.SoundIds.Concrete,
+	[Enum.Material.Concrete] = main.SoundIds.Concrete,
+	[Enum.Material.Brick] = main.SoundIds.Concrete,
+	[Enum.Material.Cobblestone] = main.SoundIds.Concrete,
+	[Enum.Material.Sandstone] = main.SoundIds.Concrete,
+	[Enum.Material.Rock] = main.SoundIds.Concrete,
+	[Enum.Material.Basalt] = main.SoundIds.Concrete,
+	[Enum.Material.CrackedLava] = main.SoundIds.Concrete,
+	[Enum.Material.Asphalt] = main.SoundIds.Concrete,
+	[Enum.Material.Limestone] = main.SoundIds.Concrete,
+	[Enum.Material.Pavement] = main.SoundIds.Concrete,
 
-	[Enum.Material.Plastic] = 		main.SoundIds.Tile,
-	[Enum.Material.Marble] = 		main.SoundIds.Tile,
-	[Enum.Material.Neon] = 			main.SoundIds.Tile,
-	[Enum.Material.Granite] = 		main.SoundIds.Tile,
-	
-	[Enum.Material.Wood] = 			main.SoundIds.Wood,
-	[Enum.Material.WoodPlanks] = 	main.SoundIds.Wood,
-	
-	[Enum.Material.Water] = 		main.SoundIds.Slosh,
-	
+	[Enum.Material.Plastic] = main.SoundIds.Tile,
+	[Enum.Material.Marble] = main.SoundIds.Tile,
+	[Enum.Material.Neon] = main.SoundIds.Tile,
+	[Enum.Material.Granite] = main.SoundIds.Tile,
+
+	[Enum.Material.Wood] = main.SoundIds.Wood,
+	[Enum.Material.WoodPlanks] = main.SoundIds.Wood,
+
+	[Enum.Material.Water] = main.SoundIds.Slosh,
+
 	[Enum.Material.CorrodedMetal] = main.SoundIds.Metal_Solid,
-	[Enum.Material.DiamondPlate] = 	main.SoundIds.Metal_Solid,
-	[Enum.Material.Metal] = 		main.SoundIds.Metal_Solid,
-	
-	[Enum.Material.Foil] = 			main.SoundIds.Metal_Grate,
-	
-	[Enum.Material.Ground] = 		main.SoundIds.Dirt,
-	
-	[Enum.Material.Grass] = 		main.SoundIds.Grass,
-	[Enum.Material.LeafyGrass] = 	main.SoundIds.Grass,
-	
-	[Enum.Material.Fabric] = 		main.SoundIds.Carpet,
-	
-	[Enum.Material.Pebble] = 		main.SoundIds.Gravel,
-	
-	[Enum.Material.Snow] = 			main.SoundIds.Snow,
-	
-	[Enum.Material.Sand] = 			main.SoundIds.Sand,
-	[Enum.Material.Salt] = 			main.SoundIds.Sand,
+	[Enum.Material.DiamondPlate] = main.SoundIds.Metal_Solid,
+	[Enum.Material.Metal] = main.SoundIds.Metal_Solid,
 
-	[Enum.Material.Ice] = 			main.SoundIds.Glass,
-	[Enum.Material.Glacier] = 		main.SoundIds.Glass,
-	[Enum.Material.Glass] = 		main.SoundIds.Glass,
-	
+	[Enum.Material.Foil] = main.SoundIds.Metal_Grate,
+
+	[Enum.Material.Ground] = main.SoundIds.Dirt,
+
+	[Enum.Material.Grass] = main.SoundIds.Grass,
+	[Enum.Material.LeafyGrass] = main.SoundIds.Grass,
+
+	[Enum.Material.Fabric] = main.SoundIds.Carpet,
+
+	[Enum.Material.Pebble] = main.SoundIds.Gravel,
+
+	[Enum.Material.Snow] = main.SoundIds.Snow,
+
+	[Enum.Material.Sand] = main.SoundIds.Sand,
+	[Enum.Material.Salt] = main.SoundIds.Sand,
+
+	[Enum.Material.Ice] = main.SoundIds.Glass,
+	[Enum.Material.Glacier] = main.SoundIds.Glass,
+	[Enum.Material.Glass] = main.SoundIds.Glass,
+
 	[Enum.Material.SmoothPlastic] = main.SoundIds.Rubber,
-	[Enum.Material.ForceField] = 	main.SoundIds.Rubber,
-	
-	[Enum.Material.Mud] = 			main.SoundIds.Mud
+	[Enum.Material.ForceField] = main.SoundIds.Rubber,
+
+	[Enum.Material.Mud] = main.SoundIds.Mud,
 }
 
 -- This function produces a folder under a specified parent.
 -- "soundProperties" is a table determining what the default properties of these audios will be.
-function main:CreateSoundGroup(parent:Instance?, name:string?, soundProperties:{string:any}?, isFolder:boolean?) : SoundGroup|Folder
-	if not parent then warn("Parent not specified, Footstep folder parented to workspace") end
+function main:CreateSoundGroup(
+	parent: Instance?,
+	name: string?,
+	soundProperties: { string: any }?,
+	isFolder: boolean?
+): SoundGroup | Folder
+	if not parent then
+		warn("Parent not specified, Footstep folder parented to workspace")
+	end
 	isFolder = isFolder or false
 	soundProperties = soundProperties or {}
 	parent = parent or workspace
 	-- Create folder
 	local SoundGroup = nil
 	if not isFolder then
-		SoundGroup = Instance.new("SoundGroup"); SoundGroup.Volume = 1; SoundGroup.Name = name or "Footsteps"
+		SoundGroup = Instance.new("SoundGroup")
+		SoundGroup.Volume = 1
+		SoundGroup.Name = name or "Footsteps"
 	else
-		SoundGroup = Instance.new("Folder"); SoundGroup.Name = name or "Footsteps"
+		SoundGroup = Instance.new("Folder")
+		SoundGroup.Name = name or "Footsteps"
 	end
 	local index = 0
-	for soundMaterial,soundList in pairs(main.SoundIds) do
+	for soundMaterial, soundList in pairs(main.SoundIds) do
 		index = 0
 		local sectionGroup = nil
 		if not isFolder then
-			sectionGroup = Instance.new("SoundGroup"); sectionGroup.Volume = 1; sectionGroup.Name = soundMaterial
+			sectionGroup = Instance.new("SoundGroup")
+			sectionGroup.Volume = 1
+			sectionGroup.Name = soundMaterial
 		else
-			sectionGroup = Instance.new("Folder"); sectionGroup.Name = soundMaterial
+			sectionGroup = Instance.new("Folder")
+			sectionGroup.Name = soundMaterial
 		end
-		for _,soundId in pairs(soundList) do
+		for _, soundId in pairs(soundList) do
 			index += 1 -- Increment index
 			local soundEffect = Instance.new("Sound")
-			soundEffect.Name = string.format("%s_%02i",soundMaterial:lower(),index)
+			soundEffect.Name = string.format("%s_%02i", soundMaterial:lower(), index)
 			-- Set optional sound group
 			if not isFolder then
 				soundEffect.SoundGroup = sectionGroup
 			end
-			for property,value in pairs(soundProperties) do
+			for property, value in pairs(soundProperties) do
 				soundEffect[property] = value
 			end
 			soundEffect.SoundId = soundId
@@ -373,13 +384,13 @@ function main:CreateSoundGroup(parent:Instance?, name:string?, soundProperties:{
 		end
 		sectionGroup.Parent = SoundGroup
 	end
-	
+
 	SoundGroup.Parent = parent
 	return SoundGroup
 end
 
 -- This function returns a table from the MaterialMap given the material.
-function main:GetTableFromMaterial(EnumItem : Enum.Material|string) : { [string]: {string}}
+function main:GetTableFromMaterial(EnumItem: Enum.Material | string): { [string]: { string } }
 	if typeof(EnumItem) == "string" then -- CONVERSION
 		EnumItem = Enum.Material[EnumItem]
 	end
@@ -387,7 +398,7 @@ function main:GetTableFromMaterial(EnumItem : Enum.Material|string) : { [string]
 end
 
 -- This function is a primitive "pick randomly from table" function.
-function main:GetRandomSound(SoundTable:{string}) : string
+function main:GetRandomSound(SoundTable: { string }): string
 	return SoundTable[math.random(#SoundTable)]
 end
 

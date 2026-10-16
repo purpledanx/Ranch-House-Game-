@@ -22,7 +22,10 @@ function TableUtils.deepCopy<T>(source: T): T
 	return (output :: any) :: T
 end
 
-function TableUtils.filter<K, V>(source: { [K]: V }, filter: ((value: V, key: K, dictionary: { [K]: V }) -> any))
+function TableUtils.filter<K, V>(
+	source: { [K]: V },
+	filter: (value: V, key: K, dictionary: { [K]: V }) -> any
+)
 	local output: { [K]: V } = {}
 
 	for key, value in pairs(source) do

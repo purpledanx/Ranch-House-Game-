@@ -1,10 +1,10 @@
 local DEFAULT_SETTINGS = {
 
-	TIME_VARIANCE = 0.07;
+	TIME_VARIANCE = 0.07,
 
-	COMPARISON_CHECKS = 1;
+	COMPARISON_CHECKS = 1,
 
-	JUMP_WHEN_STUCK = true;
+	JUMP_WHEN_STUCK = true,
 }
 
 ---------------------------------------------------------------------
@@ -14,56 +14,57 @@ local Players = game:GetService("Players")
 local ServerStorage = game:GetService("ServerStorage")
 
 local function output(func, msg)
-	func(((func == error and "SimplePath Error: ") or "SimplePath: ")..msg)
+	func(((func == error and "SimplePath Error: ") or "SimplePath: ") .. msg)
 end
 
 local PathObject = {}
 PathObject.__index = PathObject
 
 type Settings = {
-	TIME_VARIANCE:number;
+	TIME_VARIANCE: number,
 
-	COMPARISON_CHECKS:number;
+	COMPARISON_CHECKS: number,
 
-	JUMP_WHEN_STUCK:boolean;
+	JUMP_WHEN_STUCK: boolean,
 }
 
 type Events = {
-	Reached:BindableEvent;
-	WaypointReached:BindableEvent;
-	Blocked:BindableEvent;
-	Error:BindableEvent;
-	Stopped:BindableEvent;
+	Reached: BindableEvent,
+	WaypointReached: BindableEvent,
+	Blocked: BindableEvent,
+	Error: BindableEvent,
+	Stopped: BindableEvent,
 }
 
 type Position = {
-	_last:Vector3;
-	_count:number;
+	_last: Vector3,
+	_count: number,
 }
 
 type ObjectMeta = {
-	__settings: Settings;
-	_events: Events;
-	_agent: Model;
-	_humanoid: Humanoid;
-	_path: Path;
-	_status: string;
-	_t: number;
-	_position: Position;
+	__settings: Settings,
+	_events: Events,
+	_agent: Model,
+	_humanoid: Humanoid,
+	_path: Path,
+	_status: string,
+	_t: number,
+	_position: Position,
 }
 
 local Path = {
 	StatusType = {
-		Idle = "Idle";
-		Active = "Active";
-	};
+		Idle = "Idle",
+		Active = "Active",
+	},
 	ErrorType = {
-		LimitReached = "LimitReached";
-		TargetUnreachable = "TargetUnreachable";
-		ComputationError = "ComputationError";
-		AgentStuck = "AgentStuck";
-	};
+		LimitReached = "LimitReached",
+		TargetUnreachable = "TargetUnreachable",
+		ComputationError = "ComputationError",
+		AgentStuck = "AgentStuck",
+	},
 }
+
 Path._index = function(table, index)
 	if index == "Stopped" and not table._humanoid then
 		output(error, "Attempt to use Path.Stopped on a non-humanoid.")
@@ -82,11 +83,12 @@ visualWaypoint.CanCollide = false
 visualWaypoint.Material = Enum.Material.Neon
 visualWaypoint.Shape = Enum.PartType.Ball
 
---[[ PRIVATE FUNCTIONS ]]--
+--[[ PRIVATE FUNCTIONS ]]
+--
 local function declareError(self, errorType)
-	local self:ObjectMeta = self
+	local self: ObjectMeta = self
 	self._lastError = errorType
-	self._events.Error:Fire(errorType,self._agent)
+	self._events.Error:Fire(errorType, self._agent)
 	warn(errorType)
 end
 
@@ -97,8 +99,9 @@ local function createVisualWaypoints(waypoints)
 		local visualWaypointClone = visualWaypoint:Clone()
 		visualWaypointClone.Position = waypoint.Position
 		visualWaypointClone.Parent = game.Workspace
-		visualWaypointClone.Color =
-			(waypoint == waypoints[#waypoints] and Color3.fromRGB(0, 255, 0))
+		visualWaypointClone.Color = (
+			waypoint == waypoints[#waypoints] and Color3.fromRGB(0, 255, 0)
+		)
 			or (waypoint.Action == Enum.PathWaypointAction.Jump and Color3.fromRGB(255, 0, 0))
 			or Color3.fromRGB(255, 139, 0)
 		table.insert(visualWaypoints, visualWaypointClone)
@@ -130,7 +133,10 @@ end
 --Make NPC jump
 local function setJumpState(self)
 	pcall(function()
-		if self._humanoid:GetState() ~= Enum.HumanoidStateType.Jumping and self._humanoid:GetState() ~= Enum.HumanoidStateType.Freefall then
+		if
+			self._humanoid:GetState() ~= Enum.HumanoidStateType.Jumping
+			and self._humanoid:GetState() ~= Enum.HumanoidStateType.Freefall
+		then
 			self._humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
 		end
 	end)
@@ -160,7 +166,9 @@ end
 local function moveToFinished(self, reached)
 	local self: ObjectMeta = self
 	--Stop execution if Path is destroyed
-	if not getmetatable(self) then return end
+	if not getmetatable(self) then
+		return
+	end
 
 	--Handle case for non-humanoids
 	if not self._humanoid then
@@ -179,7 +187,7 @@ local function moveToFinished(self, reached)
 		return
 	end
 
-	if reached and self._currentWaypoint + 1 <= #self._waypoints  then --Waypoint reached
+	if reached and self._currentWaypoint + 1 <= #self._waypoints then --Waypoint reached
 		if self._currentWaypoint + 1 < #self._waypoints then
 			invokeWaypointReached(self)
 		end
@@ -200,8 +208,13 @@ end
 
 --Refer to Settings.COMPARISON_CHECKS
 local function comparePosition(self)
-	if self._currentWaypoint == #self._waypoints then return end
-	self._position._count = ((self._agent.PrimaryPart.Position - self._position._last).Magnitude <= 0.07 and (self._position._count + 1)) or 0
+	if self._currentWaypoint == #self._waypoints then
+		return
+	end
+	self._position._count = (
+		(self._agent.PrimaryPart.Position - self._position._last).Magnitude <= 0.07
+		and (self._position._count + 1)
+	) or 0
 	self._position._last = self._agent.PrimaryPart.Position
 	if self._position._count >= self._settings.COMPARISON_CHECKS then
 		if self._settings.JUMP_WHEN_STUCK then
@@ -211,57 +224,66 @@ local function comparePosition(self)
 	end
 end
 
---[[ STATIC METHODS ]]--
+--[[ STATIC METHODS ]]
+--
 function Path.GetNearestCharacter(fromPosition)
 	local character, dist = nil, math.huge
 	for _, player in ipairs(Players:GetPlayers()) do
-		if player.Character and (player.Character.PrimaryPart.Position - fromPosition).Magnitude < dist then
-			character, dist = player.Character, (player.Character.PrimaryPart.Position - fromPosition).Magnitude
+		if
+			player.Character
+			and (player.Character.PrimaryPart.Position - fromPosition).Magnitude < dist
+		then
+			character, dist =
+				player.Character, (player.Character.PrimaryPart.Position - fromPosition).Magnitude
 		end
 	end
 	return character
 end
 
---[[ CONSTRUCTOR ]]--
-function Path.new(agent:Model, agentParameters, override)
+--[[ CONSTRUCTOR ]]
+--
+function Path.new(agent: Model, agentParameters, override)
 	if not (agent and agent:IsA("Model") and agent.PrimaryPart) then
 		output(error, "Pathfinding agent must be a valid Model Instance with a set PrimaryPart.")
 	end
-	
+
 	local self = setmetatable({
-		_settings = override or DEFAULT_SETTINGS;
+		_settings = override or DEFAULT_SETTINGS,
 		_events = {
-			Reached = Instance.new("BindableEvent",ServerStorage.BindableEvents);
-			WaypointReached = Instance.new("BindableEvent",ServerStorage.BindableEvents);
-			Blocked = Instance.new("BindableEvent",ServerStorage.BindableEvents);
-			Error = Instance.new("BindableEvent",ServerStorage.BindableEvents);
-			Stopped = Instance.new("BindableEvent",ServerStorage.BindableEvents);
-		};
-		_agent = agent;
-		_humanoid = agent:FindFirstChildOfClass("Humanoid");
-		_path = PathfindingService:CreatePath(agentParameters);
-		_status = "Idle";
-		_t = 0;
+			Reached = Instance.new("BindableEvent", ServerStorage.BindableEvents),
+			WaypointReached = Instance.new("BindableEvent", ServerStorage.BindableEvents),
+			Blocked = Instance.new("BindableEvent", ServerStorage.BindableEvents),
+			Error = Instance.new("BindableEvent", ServerStorage.BindableEvents),
+			Stopped = Instance.new("BindableEvent", ServerStorage.BindableEvents),
+		},
+		_agent = agent,
+		_humanoid = agent:FindFirstChildOfClass("Humanoid"),
+		_path = PathfindingService:CreatePath(agentParameters),
+		_status = "Idle",
+		_t = 0,
 		_position = {
-			_last = Vector3.new();
-			_count = 0;
-		};
+			_last = Vector3.new(),
+			_count = 0,
+		},
 	}, PathObject)
-	
+
 	self._events.Reached.Name = "Reached"
 	self._events.WaypointReached.Name = "WaypointReached"
 	self._events.Blocked.Name = "Blocked"
 	self._events.Error.Name = "Error"
 	self._events.Stopped.Name = "Stopped"
-	
+
 	--Configure settings
 	for setting, value in pairs(DEFAULT_SETTINGS) do
-		self._settings[setting] = self._settings[setting] == nil and value or self._settings[setting]
+		self._settings[setting] = self._settings[setting] == nil and value
+			or self._settings[setting]
 	end
 
 	--Path blocked connection
 	self._path.Blocked:Connect(function(...)
-		if (self._currentWaypoint <= ... and self._currentWaypoint + 1 >= ...) and self._humanoid then
+		if
+			(self._currentWaypoint <= ... and self._currentWaypoint + 1 >= ...) and self._humanoid
+		then
 			setJumpState(self)
 			self._events.Blocked:Fire(self._agent, self._waypoints[...])
 		end
@@ -270,8 +292,8 @@ function Path.new(agent:Model, agentParameters, override)
 	return self
 end
 
-
---[[ NON-STATIC METHODS ]]--
+--[[ NON-STATIC METHODS ]]
+--
 function PathObject:Destroy()
 	local self: ObjectMeta = self
 
@@ -308,7 +330,7 @@ function PathObject:Stop()
 	self._events.Stopped:Fire(self._model)
 end
 
-function PathObject:Run(target:Vector3|BasePart)
+function PathObject:Run(target: Vector3 | BasePart)
 	local self: ObjectMeta = self
 	--Non-humanoid handle case
 	if not target and not self._humanoid and self._target then
@@ -332,14 +354,19 @@ function PathObject:Run(target:Vector3|BasePart)
 
 	--Compute path
 	local pathComputed, _ = pcall(function()
-		self._path:ComputeAsync(self._agent.PrimaryPart.Position, (typeof(target) == "Vector3" and target) or target.Position)
+		self._path:ComputeAsync(
+			self._agent.PrimaryPart.Position,
+			(typeof(target) == "Vector3" and target) or target.Position
+		)
 	end)
-	
+
 	--Make sure path computation is successful
-	if not pathComputed
+	if
+		not pathComputed
 		or self._path.Status == Enum.PathStatus.NoPath
 		or #self._path:GetWaypoints() < 2
-		or (self._humanoid and self._humanoid:GetState() == Enum.HumanoidStateType.Freefall) then
+		or (self._humanoid and self._humanoid:GetState() == Enum.HumanoidStateType.Freefall)
+	then
 		self._visualWaypoints = destroyVisualWaypoints(self._visualWaypoints)
 		task.wait()
 		declareError(self, Path.ErrorType.ComputationError)
@@ -351,11 +378,11 @@ function PathObject:Run(target:Vector3|BasePart)
 	self._target = target
 
 	--Set network owner to server to prevent "hops"
-	
+
 	pcall(function()
 		self._agent.PrimaryPart:SetNetworkOwner(nil)
 	end)
-	
+
 	--Initialize waypoints
 	self._waypoints = self._path:GetWaypoints()
 	self._currentWaypoint = 2
@@ -370,10 +397,13 @@ function PathObject:Run(target:Vector3|BasePart)
 	self._visualWaypoints = (self.Visualize and createVisualWaypoints(self._waypoints))
 
 	--Create a new move connection if it doesn't exist already
-	self._moveConnection = self._humanoid and (self._moveConnection or self._humanoid.MoveToFinished:Connect(function(...)
-		moveToFinished(self, ...)
-	end))
-
+	self._moveConnection = self._humanoid
+		and (
+			self._moveConnection
+			or self._humanoid.MoveToFinished:Connect(function(...)
+				moveToFinished(self, ...)
+			end)
+		)
 
 	--Begin pathfinding
 	if self._humanoid then
@@ -386,8 +416,7 @@ function PathObject:Run(target:Vector3|BasePart)
 		self._currentWaypoint = getNonHumanoidWaypoint(self)
 		moveToFinished(self, true)
 	end
-	
-	
+
 	return true
 end
 

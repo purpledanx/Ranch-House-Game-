@@ -1,6 +1,6 @@
 --!native
 --!optimize 2
-local RunService = game:GetService('RunService')
+local RunService = game:GetService("RunService")
 
 local Types = require(script.Parent.Parent.types)
 
@@ -10,12 +10,18 @@ local Serializer = require(script.Parent.Parent.Utils.Serializer)
 local TaskCoordinator = {}
 
 function TaskCoordinator.DefineTask(
-	self: Types.TaskCoordinator, 
-	taskName: string, 
+	self: Types.TaskCoordinator,
+	taskName: string,
 	taskMetaData: Types.TaskMetaData
 ): Types.Task
-	assert(not taskName:match('%-parallelizer%-internal%-def$'), 'Task name cannot end with "-parallelizer-internal"')
-	assert(not taskName:match('%-parallelizer%-internal%-mem$'), 'Task name cannot end with "-parallelizer-internal-mem"')
+	assert(
+		not taskName:match("%-parallelizer%-internal%-def$"),
+		'Task name cannot end with "-parallelizer-internal"'
+	)
+	assert(
+		not taskName:match("%-parallelizer%-internal%-mem$"),
+		'Task name cannot end with "-parallelizer-internal-mem"'
+	)
 
 	--> Serialize Packet Definition
 	local packetDef = taskMetaData.packet
@@ -36,13 +42,33 @@ function TaskCoordinator.DefineTask(
 
 		bytesNeeded += bytes
 
-		defBuf, defCursor, defSize = Serializer.SerializeToBuffer(dataTypeLiteral, 'str', defCursor, defBuf, defSize, #dataTypeLiteral+4)
-		packetBytesBuf, packetBytesCursor, packetBytesSize = Serializer.SerializeToBuffer(bytes, 'u32', packetBytesCursor, packetBytesBuf, packetBytesSize, 4)
+		defBuf, defCursor, defSize = Serializer.SerializeToBuffer(
+			dataTypeLiteral,
+			"str",
+			defCursor,
+			defBuf,
+			defSize,
+			#dataTypeLiteral + 4
+		)
+		packetBytesBuf, packetBytesCursor, packetBytesSize = Serializer.SerializeToBuffer(
+			bytes,
+			"u32",
+			packetBytesCursor,
+			packetBytesBuf,
+			packetBytesSize,
+			4
+		)
 	end
 
 	task.defer(function()
 		for _, actor: Actor in self.actors do
-			actor:SendMessage(`{taskName}-parallelizer-internal-def`, defBuf, packetBytesBuf, #packetDef, bytesNeeded)
+			actor:SendMessage(
+				`{taskName}-parallelizer-internal-def`,
+				defBuf,
+				packetBytesBuf,
+				#packetDef,
+				bytesNeeded
+			)
 			actor:SendMessage(`{taskName}-parallelizer-internal-mem`, taskMetaData.localMemory)
 		end
 	end)
@@ -58,7 +84,14 @@ function TaskCoordinator.DispatchTaskEqually(
 	useMergedBuffer: boolean?,
 	...: Types.SharedTableValues
 ): ()
-	self:DispatchTask(taskObject, threadCount, threadCount // self.actorCount, callback, useMergedBuffer, ...)
+	self:DispatchTask(
+		taskObject,
+		threadCount,
+		threadCount // self.actorCount,
+		callback,
+		useMergedBuffer,
+		...
+	)
 end
 
 function TaskCoordinator.DispatchTask(
@@ -78,7 +111,7 @@ function TaskCoordinator.DispatchTask(
 
 	local sharedResultSize = threadCount // batchSize
 	local sharedBufferResult = SharedTable.new(table.create(sharedResultSize))
-	local connection;
+	local connection
 
 	-- TODO: try to find a faster way to do this
 	connection = RunService.PreSimulation:Connect(function()
@@ -89,7 +122,7 @@ function TaskCoordinator.DispatchTask(
 				local size = taskObject.packetBytesNeeded * batchSize
 				local buf = buffer.create(size)
 
-				debug.profilebegin('packet batch buffer merging')
+				debug.profilebegin("packet batch buffer merging")
 
 				local cursor = 0
 				for _, bufferStringBatch in sharedBufferResult do
@@ -105,7 +138,7 @@ function TaskCoordinator.DispatchTask(
 			else
 				local data = table.create(threadCount * #taskObject.packetDef)
 
-				debug.profilebegin('packet batch deserialization')
+				debug.profilebegin("packet batch deserialization")
 
 				for _, bufferStringBatch in sharedBufferResult do
 					local bufferBatch = buffer.fromstring(bufferStringBatch)
@@ -113,7 +146,12 @@ function TaskCoordinator.DispatchTask(
 						local cursor = 0
 
 						for i, dataType in taskObject.packetDef do
-							cursor = Deserializer.deserializeToTable(bufferBatch, cursor, dataType[1], data)
+							cursor = Deserializer.deserializeToTable(
+								bufferBatch,
+								cursor,
+								dataType[1],
+								data
+							)
 						end
 					end
 				end
@@ -131,7 +169,13 @@ function TaskCoordinator.DispatchTask(
 		local actorIndex = 1
 
 		for taskId = 1, threadCount, batchSize do
-			self.actors[actorIndex]:SendMessage(taskObject.taskName, taskId, dispatchBuffer, sharedBufferResult, ...)
+			self.actors[actorIndex]:SendMessage(
+				taskObject.taskName,
+				taskId,
+				dispatchBuffer,
+				sharedBufferResult,
+				...
+			)
 
 			actorIndex = (actorIndex % self.actorCount) + 1
 		end

@@ -65,7 +65,7 @@ local SoundReverbV2 = {
 		Foil = 0.85,
 		Pebble = 0.6,
 		Glacier = 0.7,
-	};
+	},
 
 	MaterialReflectiveness = {
 		--//1 == Most Reflective --//0 == Least Reflective
@@ -124,50 +124,50 @@ local SoundReverbV2 = {
 		Foil = 0.88,
 		Pebble = 0.35,
 		Glacier = 0.78,
-	};
+	},
 }
 
 local ReverbObject = {}
 ReverbObject.__index = ReverbObject
 
 type RayParams = {
-	Position: Vector3 | BasePart;
-	MaxReflections: number;
-	RaysPerStep: number;
-	MaxDistance: number;
-	IgnoreTransparentParts: boolean;
-	DebugMode: boolean;
+	Position: Vector3 | BasePart,
+	MaxReflections: number,
+	RaysPerStep: number,
+	MaxDistance: number,
+	IgnoreTransparentParts: boolean,
+	DebugMode: boolean,
 }
 
 type SoundParams = {
-	LerpTime: number;
-	GroupVolume: number;
-	Do3DMuffle: boolean;
+	LerpTime: number,
+	GroupVolume: number,
+	Do3DMuffle: boolean,
 }
 
 type SoundRayResult = {
-	HitArray: {BasePart};
-	Bounces: number;
-	AbsorptionAmount: number;
-	DensityAmount: number;
-	TotalDistance: number;
+	HitArray: { BasePart },
+	Bounces: number,
+	AbsorptionAmount: number,
+	DensityAmount: number,
+	TotalDistance: number,
 }
 
 export type ObjectMeta = {
-	_ReferenceCamera: Camera;
-	_RayParams: RayParams;
-	_SoundParams: SoundParams;
-	_SteppedUpdate: RBXScriptConnection;
-	_DebugFolder: Folder?;
-	_RandomSeed: Random;
-	_EmitObject: BasePart?;
-	_EmitPosition: Vector3;
-	FilterDescendantsInstances: {any};
-	LatestResult: {EqualizerSoundEffect: {any}, ReverbSoundEffect: {any}};
-	LastPerformanceTick: number;
-	StepComplete: RBXScriptSignal;
-	AutoApplyList: {Sound};
-	BounceTable: {};
+	_ReferenceCamera: Camera,
+	_RayParams: RayParams,
+	_SoundParams: SoundParams,
+	_SteppedUpdate: RBXScriptConnection,
+	_DebugFolder: Folder?,
+	_RandomSeed: Random,
+	_EmitObject: BasePart?,
+	_EmitPosition: Vector3,
+	FilterDescendantsInstances: { any },
+	LatestResult: { EqualizerSoundEffect: { any }, ReverbSoundEffect: { any } },
+	LastPerformanceTick: number,
+	StepComplete: RBXScriptSignal,
+	AutoApplyList: { Sound },
+	BounceTable: {},
 }
 
 if RunService:IsServer() then
@@ -179,7 +179,7 @@ local function Lerp(a, b, t)
 end
 
 local function Normalize(Value, Min, Max)
-	return (Value - Min)/(Max-Min)
+	return (Value - Min) / (Max - Min)
 end
 
 local function computeUniqueIdentifier(object)
@@ -193,7 +193,6 @@ local function computeUniqueIdentifier(object)
 	return HttpService:GenerateGUID(false) .. "-" .. tostring(#fullPath)
 end
 
-
 local function getFullName(object)
 	local result = object.Name .. "#" .. computeUniqueIdentifier(object)
 	object = object.Parent
@@ -204,8 +203,8 @@ local function getFullName(object)
 	return result
 end
 
-local function StringToInstance(Table: {string}): {Instance}
-	local newTable = setmetatable({}, {__mode = "vk"})
+local function StringToInstance(Table: { string }): { Instance }
+	local newTable = setmetatable({}, { __mode = "vk" })
 	for i, v in pairs(Table) do
 		local segments = v:split("`")
 		local current = game.Workspace
@@ -230,7 +229,7 @@ local function StringToInstance(Table: {string}): {Instance}
 	return newTable
 end
 
-local function InstanceToString(Table: {Instance}): {string}
+local function InstanceToString(Table: { Instance }): { string }
 	local newTable = table.clone(Table)
 	for i, v in ipairs(newTable) do
 		newTable[i] = getFullName(v)
@@ -238,7 +237,14 @@ local function InstanceToString(Table: {Instance}): {string}
 	return newTable
 end
 
-function SoundReverbV2.newRayParams(PositionOrPart: Vector3 | BasePart, MaxReflections: number, RaysPerStep: number, MaxDistance: number, IgnoreTransparentParts: boolean, DebugMode: boolean): ReverbParams
+function SoundReverbV2.newRayParams(
+	PositionOrPart: Vector3 | BasePart,
+	MaxReflections: number,
+	RaysPerStep: number,
+	MaxDistance: number,
+	IgnoreTransparentParts: boolean,
+	DebugMode: boolean
+): ReverbParams
 	local RayParams: RayParams = {}
 	RayParams.Position = PositionOrPart or Vector3.new()
 	RayParams.MaxReflections = MaxReflections or 4
@@ -250,10 +256,14 @@ function SoundReverbV2.newRayParams(PositionOrPart: Vector3 | BasePart, MaxRefle
 	return RayParams
 end
 
-function SoundReverbV2.newSoundParams(LerpTime: number, GroupVolume: number, Do3DMuffle: boolean): SoundParams
+function SoundReverbV2.newSoundParams(
+	LerpTime: number,
+	GroupVolume: number,
+	Do3DMuffle: boolean
+): SoundParams
 	local SoundParams: SoundParams = {}
 	SoundParams.LerpTime = LerpTime or 0.15
-	SoundParams.GroupVolume = GroupVolume or .5
+	SoundParams.GroupVolume = GroupVolume or 0.5
 	SoundParams.Do3DMuffle = Do3DMuffle or true
 
 	return SoundParams
@@ -261,23 +271,23 @@ end
 
 function SoundReverbV2.new(RayParams: RayParams?, SoundParams: SoundParams?, Filter)
 	local self = setmetatable({
-		_ReferenceCamera = workspace.CurrentCamera;
-		_RayParams = RayParams or SoundReverbV2.newRayParams();
-		_SoundParams = SoundParams or SoundReverbV2.newSoundParams();
-		_SteppedUpdate = nil;
-		_DebugFolder = nil;
-		_RandomSeed = Random.new(math.round(os.clock()));
-		_EmitPosition = nil;
-		_EmitObject = nil;
-		FilterDescendantsInstances = {};
+		_ReferenceCamera = workspace.CurrentCamera,
+		_RayParams = RayParams or SoundReverbV2.newRayParams(),
+		_SoundParams = SoundParams or SoundReverbV2.newSoundParams(),
+		_SteppedUpdate = nil,
+		_DebugFolder = nil,
+		_RandomSeed = Random.new(math.round(os.clock())),
+		_EmitPosition = nil,
+		_EmitObject = nil,
+		FilterDescendantsInstances = {},
 		LatestResult = {
-			EqualizerSoundEffect = setmetatable({}, {__mode = "v"});
-			ReverbSoundEffect = setmetatable({}, {__mode = "v"});
-		};
-		LastPerformanceTick = 0;
-		StepComplete = GoodSignal.new();
-		AutoApplyList = {};
-		BounceTable = ParallelScheduler:LoadModule(RaycastBounceModule);
+			EqualizerSoundEffect = setmetatable({}, { __mode = "v" }),
+			ReverbSoundEffect = setmetatable({}, { __mode = "v" }),
+		},
+		LastPerformanceTick = 0,
+		StepComplete = GoodSignal.new(),
+		AutoApplyList = {},
+		BounceTable = ParallelScheduler:LoadModule(RaycastBounceModule),
 	}, ReverbObject)
 
 	self.FilterDescendantsInstances = Filter
@@ -294,12 +304,15 @@ function SoundReverbV2.new(RayParams: RayParams?, SoundParams: SoundParams?, Fil
 	if typeof(self._RayParams.Position) == "Vector3" then
 		self._EmitPosition = self._RayParams.Position
 	elseif typeof(self._RayParams.Position) == "Instance" then
-		assert(self._RayParams.Position:IsA("BasePart"), "Expected BasePart; got '"..self._RayParams.Position.ClassName.."'.")
+		assert(
+			self._RayParams.Position:IsA("BasePart"),
+			"Expected BasePart; got '" .. self._RayParams.Position.ClassName .. "'."
+		)
 
 		self._EmitObject = self._RayParams.Position
 		self._EmitPosition = self._EmitObject.Position
 	else
-		error("Expected BasePart or Vector3; got '"..typeof(self._RayParams.Position).."'.")
+		error("Expected BasePart or Vector3; got '" .. typeof(self._RayParams.Position) .. "'.")
 	end
 
 	local ConstantsTable = {}
@@ -317,7 +330,6 @@ function SoundReverbV2.new(RayParams: RayParams?, SoundParams: SoundParams?, Fil
 end
 
 function ReverbObject:_UpdateStep()
-
 	--local clock = os.clock()
 	local self: ObjectMeta = self
 	local Filter = table.clone(self.FilterDescendantsInstances)
@@ -333,15 +345,14 @@ function ReverbObject:_UpdateStep()
 			Listener = self._ReferenceCamera.CFrame
 		end
 
-
 		local Facing = Listener.LookVector
 		local Vector = (self._EmitPosition - Listener.Position).unit
-		Facing = Vector3.new(Facing.X,0,Facing.Z)
-		Vector = Vector3.new(Vector.X,0,Vector.Z)
+		Facing = Vector3.new(Facing.X, 0, Facing.Z)
+		Vector = Vector3.new(Vector.X, 0, Vector.Z)
 
-		local Angle = math.acos(Facing:Dot(Vector)/(Facing.magnitude*Vector.magnitude))
+		local Angle = math.acos(Facing:Dot(Vector) / (Facing.magnitude * Vector.magnitude))
 
-		return -(10 * ((Angle/math.pi)^2))
+		return -(10 * ((Angle / math.pi) ^ 2))
 	end
 
 	local function CanSeeCam(Filter: {})
@@ -349,9 +360,10 @@ function ReverbObject:_UpdateStep()
 		RaycastParam.FilterType = Enum.RaycastFilterType.Exclude
 		RaycastParam.FilterDescendantsInstances = Filter
 
-		local MiddleOfViewport = self._ReferenceCamera.ViewportSize/2
+		local MiddleOfViewport = self._ReferenceCamera.ViewportSize / 2
 		local SightOrigin = self._ReferenceCamera.CFrame.Position
-		local Direction =  (self._EmitPosition - SightOrigin).Unit * ((self._EmitPosition - SightOrigin).Magnitude + .01)
+		local Direction = (self._EmitPosition - SightOrigin).Unit
+			* ((self._EmitPosition - SightOrigin).Magnitude + 0.01)
 
 		local SightRaycast = workspace:Raycast(SightOrigin, Direction, RaycastParam)
 
@@ -381,11 +393,12 @@ function ReverbObject:_UpdateStep()
 	end
 
 	local function GetDistanceWeight(Distance: number)
-		return math.pow(math.log(math.clamp(Distance, 1, self._RayParams.MaxDistance), 2.7), 1.6)-.8
+		return math.pow(math.log(math.clamp(Distance, 1, self._RayParams.MaxDistance), 2.7), 1.6)
+			- 0.8
 	end
 	--Calling to fire the raycasts
 	local RaySampleArray = {}
-	setmetatable(RaySampleArray, {__mode = "vk"})
+	setmetatable(RaySampleArray, { __mode = "vk" })
 	for RayCount = 1, self._RayParams.RaysPerStep do
 		self.BounceTable:ScheduleWork(self._EmitPosition)
 	end
@@ -393,60 +406,65 @@ function ReverbObject:_UpdateStep()
 
 	if not Status.IsWorking then
 		Status = nil
-		local ResultTable = setmetatable({}, {__mode = "vk"})
+		local ResultTable = setmetatable({}, { __mode = "vk" })
 		local success, errorr = pcall(function()
 			ResultTable = self.BounceTable:Work()
 		end)
 
 		if success and ResultTable then
 			--print(ResultTable)
-			for i,v in ResultTable do
+			for i, v in ResultTable do
 				table.insert(RaySampleArray, v[1])
 			end
 			--print(RaySampleArray)
 			local FinalResult = {}
-			setmetatable(FinalResult, {__mode = "vk"})
+			setmetatable(FinalResult, { __mode = "vk" })
 			if self.AutoApplyList[1]:IsA("Sound") then
 				local AveragedSample = {
-					TotalBounces = 0;
-					Density = 0;
-					Absorption = 0;
-					Distance = 0;
-					AverageBounces = 0;
-					DistanceWeight = 0;
-					TotalDistance = 0;
+					TotalBounces = 0,
+					Density = 0,
+					Absorption = 0,
+					Distance = 0,
+					AverageBounces = 0,
+					DistanceWeight = 0,
+					TotalDistance = 0,
 				}
-				setmetatable(AveragedSample, {__mode = "vk"})
+				setmetatable(AveragedSample, { __mode = "vk" })
 				for _, RaySample: SoundRayResult in RaySampleArray do
-					AveragedSample.Density += RaySample.DensityAmount / (RaySample.Bounces+1) / self._RayParams.RaysPerStep
-					AveragedSample.Absorption += RaySample.AbsorptionAmount / (RaySample.Bounces+1) / self._RayParams.RaysPerStep
-					AveragedSample.DistanceWeight += GetDistanceWeight(RaySample.TotalDistance/(RaySample.Bounces+1)) / self._RayParams.RaysPerStep
+					AveragedSample.Density += RaySample.DensityAmount / (RaySample.Bounces + 1) / self._RayParams.RaysPerStep
+					AveragedSample.Absorption += RaySample.AbsorptionAmount / (RaySample.Bounces + 1) / self._RayParams.RaysPerStep
+					AveragedSample.DistanceWeight += GetDistanceWeight(
+						RaySample.TotalDistance / (RaySample.Bounces + 1)
+					) / self._RayParams.RaysPerStep
 					AveragedSample.TotalDistance += RaySample.TotalDistance
 					AveragedSample.TotalBounces += RaySample.Bounces / self._RayParams.RaysPerStep
-					AveragedSample.AverageBounces += RaySample.Bounces / (RaySample.Bounces+1) / self._RayParams.RaysPerStep
+					AveragedSample.AverageBounces += RaySample.Bounces / (RaySample.Bounces + 1) / self._RayParams.RaysPerStep
 				end
 				FinalResult = {
 					EqualizerSoundEffect = {
-						HighGain = 0;
-						MidGain = 0;
-						LowGain = 0
-					};
+						HighGain = 0,
+						MidGain = 0,
+						LowGain = 0,
+					},
 
 					ReverbSoundEffect = {
-						Density = 0;
-						WetLevel = 0;
-						Diffusion = 0;
-						DecayTime = 0;
-					};
+						Density = 0,
+						WetLevel = 0,
+						Diffusion = 0,
+						DecayTime = 0,
+					},
 				}
 
 				local targetValues = {
 					Density = AveragedSample.Density,
-					DecayTime = -.3 + (0.5 * AveragedSample.DistanceWeight),
-					WetLevel = -20 + (30 * AveragedSample.AverageBounces) + (5 * (-4+AveragedSample.DistanceWeight)),
-					Diffusion = (1 - AveragedSample.AverageBounces) * (1-AveragedSample.Absorption)
+					DecayTime = -0.3 + (0.5 * AveragedSample.DistanceWeight),
+					WetLevel = -20
+						+ (30 * AveragedSample.AverageBounces)
+						+ (5 * (-4 + AveragedSample.DistanceWeight)),
+					Diffusion = (1 - AveragedSample.AverageBounces)
+						* (1 - AveragedSample.Absorption),
 				}
-				setmetatable(targetValues, {__mode = "vk"})
+				setmetatable(targetValues, { __mode = "vk" })
 				-- Smoothly update FinalResult.ReverbSoundEffect
 				for key, target in pairs(targetValues) do
 					FinalResult.ReverbSoundEffect[key] = target
@@ -457,71 +475,84 @@ function ReverbObject:_UpdateStep()
 				FinalResult.EqualizerSoundEffect.LowGain = -AveragedSample.Density + _3DSound()
 
 				local distance = (self._ReferenceCamera.CFrame.Position - self._EmitPosition).Magnitude
-				local mufflingFactor = distance / 40  -- Adjust this divisor for the desired muffling effect range
+				local mufflingFactor = distance / 40 -- Adjust this divisor for the desired muffling effect range
 
 				-- If muffling is enabled, adjust the gains based on visibility and distance
 				if self._SoundParams.Do3DMuffle then
 					if not CanSeeCam(Filter) then
-						FinalResult.EqualizerSoundEffect.HighGain -= ( -1 * 20 * mufflingFactor)
+						FinalResult.EqualizerSoundEffect.HighGain -= (-1 * 20 * mufflingFactor)
 						FinalResult.EqualizerSoundEffect.MidGain -= (-1 * 10 * mufflingFactor)
 						FinalResult.EqualizerSoundEffect.LowGain -= (-1 * 5 * mufflingFactor)
 					else
 						-- Less muffling if the camera can see the emitter
-						FinalResult.EqualizerSoundEffect.HighGain -= ( -1 * 2 * mufflingFactor)
+						FinalResult.EqualizerSoundEffect.HighGain -= (-1 * 2 * mufflingFactor)
 						FinalResult.EqualizerSoundEffect.MidGain -= (-1 * 1.5 * mufflingFactor)
 						FinalResult.EqualizerSoundEffect.LowGain -= (-1 * mufflingFactor)
 					end
 				end
 			elseif self.AutoApplyList[1]:IsA("AudioEmitter") then
 				local AveragedSample = {
-					TotalBounces = 0;
-					Density = 0;
-					Absorption = 0;
-					DistanceWeight = 0;
-					TotalDistance = 0;
-					AverageBounces = 0;
+					TotalBounces = 0,
+					Density = 0,
+					Absorption = 0,
+					DistanceWeight = 0,
+					TotalDistance = 0,
+					AverageBounces = 0,
 				}
-				setmetatable(AveragedSample, {__mode = "vk"})
+				setmetatable(AveragedSample, { __mode = "vk" })
 				for _, RaySample: SoundRayResult in RaySampleArray do
-					AveragedSample.Density += RaySample.DensityAmount / (RaySample.Bounces+1) / self._RayParams.RaysPerStep
-					AveragedSample.Absorption += RaySample.AbsorptionAmount / (RaySample.Bounces+1) / self._RayParams.RaysPerStep
-					AveragedSample.DistanceWeight += GetDistanceWeight(RaySample.TotalDistance/(RaySample.Bounces+1)) / self._RayParams.RaysPerStep
+					AveragedSample.Density += RaySample.DensityAmount / (RaySample.Bounces + 1) / self._RayParams.RaysPerStep
+					AveragedSample.Absorption += RaySample.AbsorptionAmount / (RaySample.Bounces + 1) / self._RayParams.RaysPerStep
+					AveragedSample.DistanceWeight += GetDistanceWeight(
+						RaySample.TotalDistance / (RaySample.Bounces + 1)
+					) / self._RayParams.RaysPerStep
 					AveragedSample.TotalDistance += RaySample.TotalDistance
 					AveragedSample.TotalBounces += RaySample.Bounces / self._RayParams.RaysPerStep
-					AveragedSample.AverageBounces += RaySample.Bounces / (RaySample.Bounces+1) / self._RayParams.RaysPerStep
+					AveragedSample.AverageBounces += RaySample.Bounces / (RaySample.Bounces + 1) / self._RayParams.RaysPerStep
 				end
 				--print(AveragedSample)
 				-- Final results
 
 				FinalResult = {
 					EqualizerSoundEffect = {
-						HighGain = 0;
-						MidGain = 0;
-						LowGain = 0
-					};
+						HighGain = 0,
+						MidGain = 0,
+						LowGain = 0,
+					},
 
 					ReverbSoundEffect = {
-						Density = 0;
-						WetLevel = 0;
-						Diffusion = 0;
-						DecayRatio = 0;
-						DecayTime = 0;
-						EarlyDelayTime = 0;
-						LateDelayTime = 0;
-						HighCutFrequency = 0;
-						LowShelfFrequency = 0;
-						LowShelfGain = 0;
-						ReferenceFrequency = 0;
-					};
+						Density = 0,
+						WetLevel = 0,
+						Diffusion = 0,
+						DecayRatio = 0,
+						DecayTime = 0,
+						EarlyDelayTime = 0,
+						LateDelayTime = 0,
+						HighCutFrequency = 0,
+						LowShelfFrequency = 0,
+						LowShelfGain = 0,
+						ReferenceFrequency = 0,
+					},
 				}
 
 				-- Target values for reverb effect
 				local targetValues = {
-					WetLevel = -20 + (8 * AveragedSample.AverageBounces) + (3 * AveragedSample.DistanceWeight) - (10 * AveragedSample.Absorption),
-					DecayTime = -.3 + (AveragedSample.DistanceWeight) * ((1-AveragedSample.Absorption) * 0.6),
+					WetLevel = -20
+						+ (8 * AveragedSample.AverageBounces)
+						+ (3 * AveragedSample.DistanceWeight)
+						- (10 * AveragedSample.Absorption),
+					DecayTime = -0.3
+						+ AveragedSample.DistanceWeight
+							* ((1 - AveragedSample.Absorption) * 0.6),
 					Density = AveragedSample.Density,
-					Diffusion = (1-AveragedSample.Absorption),
-					DecayRatio = math.clamp(1.0 - (AveragedSample.Absorption * 0.7) - ((1.0 - AveragedSample.Density) * 0.2), 0.1, 1.0),
+					Diffusion = (1 - AveragedSample.Absorption),
+					DecayRatio = math.clamp(
+						1.0
+							- (AveragedSample.Absorption * 0.7)
+							- ((1.0 - AveragedSample.Density) * 0.2),
+						0.1,
+						1.0
+					),
 					EarlyDelayTime = 0.02 + (0.005 * AveragedSample.DistanceWeight),
 					LateDelayTime = 0.04 + (0.01 * AveragedSample.DistanceWeight),
 					HighCutFrequency = 20000 - (AveragedSample.Absorption * 5000),
@@ -529,7 +560,7 @@ function ReverbObject:_UpdateStep()
 					LowShelfGain = -AveragedSample.Density * 5,
 					ReferenceFrequency = 5000 + (AveragedSample.DistanceWeight * 1000),
 				}
-				setmetatable(targetValues, {__mode = "vk"})
+				setmetatable(targetValues, { __mode = "vk" })
 
 				-- Smoothly update FinalResult.ReverbSoundEffect
 				for key, target in pairs(targetValues) do
@@ -542,18 +573,18 @@ function ReverbObject:_UpdateStep()
 				FinalResult.EqualizerSoundEffect.LowGain = -AveragedSample.Density + _3DSound()
 
 				local distance = (self._ReferenceCamera.CFrame.Position - self._EmitPosition).Magnitude
-				local mufflingFactor = distance / 40  -- Adjust this divisor for the desired muffling effect range
+				local mufflingFactor = distance / 40 -- Adjust this divisor for the desired muffling effect range
 
 				-- If muffling is enabled, adjust the gains based on visibility and distance
 
 				if self._SoundParams.Do3DMuffle then
 					if not CanSeeCam(Filter) then
-						FinalResult.EqualizerSoundEffect.HighGain -= ( -1 * 20 * mufflingFactor)
+						FinalResult.EqualizerSoundEffect.HighGain -= (-1 * 20 * mufflingFactor)
 						FinalResult.EqualizerSoundEffect.MidGain -= (-1 * 10 * mufflingFactor)
 						FinalResult.EqualizerSoundEffect.LowGain -= (-1 * 5 * mufflingFactor)
 					else
 						-- Less muffling if the camera can see the emitter
-						FinalResult.EqualizerSoundEffect.HighGain -= ( -1 * 2 * mufflingFactor)
+						FinalResult.EqualizerSoundEffect.HighGain -= (-1 * 2 * mufflingFactor)
 						FinalResult.EqualizerSoundEffect.MidGain -= (-1 * 1.5 * mufflingFactor)
 						FinalResult.EqualizerSoundEffect.LowGain -= (-1 * mufflingFactor)
 					end
@@ -571,7 +602,7 @@ function ReverbObject:AddSound(Sound: Sound)
 	local self: ObjectMeta = self
 
 	if table.find(self.AutoApplyList, Sound) then
-		warn("'"..Sound.Name.."' is already on auto apply list.")
+		warn("'" .. Sound.Name .. "' is already on auto apply list.")
 		return
 	end
 
@@ -584,7 +615,7 @@ function ReverbObject:RemoveSound(Sound: Sound, RemoveReverb: boolean)
 	RemoveReverb = RemoveReverb or true
 
 	if not table.find(self.AutoApplyList, Sound) then
-		warn("Could not find '"..Sound.Name.."' on auto apply list.")
+		warn("Could not find '" .. Sound.Name .. "' on auto apply list.")
 		return
 	end
 
@@ -599,7 +630,7 @@ function ReverbObject:RemoveSound(Sound: Sound, RemoveReverb: boolean)
 	table.remove(self.AutoApplyList, table.find(self.AutoApplyList, Sound))
 end
 
-function ReverbObject:ApplyToSound(Sound: Sound|AudioEmitter, dt: number)
+function ReverbObject:ApplyToSound(Sound: Sound | AudioEmitter, dt: number)
 	local self: ObjectMeta = self
 	--print(Sound)
 	if Sound:IsA("Sound") then
@@ -608,79 +639,81 @@ function ReverbObject:ApplyToSound(Sound: Sound|AudioEmitter, dt: number)
 
 			if not SoundGroup then
 				SoundGroup = Instance.new("SoundGroup", Sound)
-				SoundGroup.Name = "SoundReverbV"..VersionNumber.."Group"
+				SoundGroup.Name = "SoundReverbV" .. VersionNumber .. "Group"
 			end
 
 			SoundGroup.Volume = self._SoundParams.GroupVolume
 			Sound.SoundGroup = SoundGroup
 
-			local EqualizerInstance:EqualizerSoundEffect = SoundGroup:FindFirstChildOfClass("EqualizerSoundEffect")
+			local EqualizerInstance: EqualizerSoundEffect =
+				SoundGroup:FindFirstChildOfClass("EqualizerSoundEffect")
 			local ReverbInstance = SoundGroup:FindFirstChildOfClass("ReverbSoundEffect")
 
 			if not EqualizerInstance then
 				EqualizerInstance = Instance.new("EqualizerSoundEffect", SoundGroup)
-				EqualizerInstance.Name = "SoundReverbV"..VersionNumber.."Equalizer"
+				EqualizerInstance.Name = "SoundReverbV" .. VersionNumber .. "Equalizer"
 				EqualizerInstance.Enabled = false
 			end
 
 			if not ReverbInstance then
 				ReverbInstance = Instance.new("ReverbSoundEffect", SoundGroup)
-				ReverbInstance.Name = "SoundReverbV"..VersionNumber.."Reverb"
+				ReverbInstance.Name = "SoundReverbV" .. VersionNumber .. "Reverb"
 			end
 
-
 			for Property, Value in self.LatestResult.EqualizerSoundEffect do
-				EqualizerInstance[Property] = Lerp(EqualizerInstance[Property], Value, 1/self._SoundParams.LerpTime * dt)
+				EqualizerInstance[Property] =
+					Lerp(EqualizerInstance[Property], Value, 1 / self._SoundParams.LerpTime * dt)
 			end
 
 			for Property, Value in self.LatestResult.ReverbSoundEffect do
-				ReverbInstance[Property] = Lerp(ReverbInstance[Property], Value, 1/self._SoundParams.LerpTime * dt)
+				ReverbInstance[Property] =
+					Lerp(ReverbInstance[Property], Value, 1 / self._SoundParams.LerpTime * dt)
 			end
 		end
 	elseif Sound:IsA("AudioEmitter") then
 		local EqualizerInstance = Sound.Parent:FindFirstChildOfClass("AudioEqualizer")
 		local ReverbInstance = Sound.Parent:FindFirstChildOfClass("AudioReverb")
-		local Wire:Wire = nil
+		local Wire: Wire = nil
 
 		if not EqualizerInstance then
 			EqualizerInstance = Instance.new("AudioEqualizer", Sound.Parent)
-			EqualizerInstance.Name = "SoundReverbV"..VersionNumber.."Equalizer"
+			EqualizerInstance.Name = "SoundReverbV" .. VersionNumber .. "Equalizer"
 
-			Wire = Instance.new("Wire",Sound.Parent)
-			Wire.Name = EqualizerInstance.Name.." To "..Sound.Name
+			Wire = Instance.new("Wire", Sound.Parent)
+			Wire.Name = EqualizerInstance.Name .. " To " .. Sound.Name
 			Wire.SourceInstance = EqualizerInstance
 			Wire.TargetInstance = Sound
 		end
 
 		if not ReverbInstance then
 			ReverbInstance = Instance.new("AudioReverb", Sound.Parent)
-			ReverbInstance.Name = "SoundReverbV"..VersionNumber.."Reverb"
+			ReverbInstance.Name = "SoundReverbV" .. VersionNumber .. "Reverb"
 
-			Wire = Instance.new("Wire",Sound.Parent)
-			Wire.Name = ReverbInstance.Name.." To "..EqualizerInstance.Name
+			Wire = Instance.new("Wire", Sound.Parent)
+			Wire.Name = ReverbInstance.Name .. " To " .. EqualizerInstance.Name
 			Wire.SourceInstance = ReverbInstance
 			Wire.TargetInstance = EqualizerInstance
 		end
 
 		if Wire then
-			for i,v in ipairs(Sound.Parent:GetChildren()) do
+			for i, v in ipairs(Sound.Parent:GetChildren()) do
 				if v:IsA("Wire") and v.TargetInstance == Sound then
-					v.Name = Sound.Parent.Name.."Fader".." To "..ReverbInstance.Name
+					v.Name = Sound.Parent.Name .. "Fader" .. " To " .. ReverbInstance.Name
 					v.TargetInstance = ReverbInstance
 					break
 				end
 			end
 		end
 
-
 		for Property, Value in self.LatestResult.EqualizerSoundEffect do
-			EqualizerInstance[Property] = Lerp(EqualizerInstance[Property], Value, 1/self._SoundParams.LerpTime * dt)
+			EqualizerInstance[Property] =
+				Lerp(EqualizerInstance[Property], Value, 1 / self._SoundParams.LerpTime * dt)
 		end
 
 		for Property, Value in self.LatestResult.ReverbSoundEffect do
-			ReverbInstance[Property] = Lerp(ReverbInstance[Property], Value, 1/self._SoundParams.LerpTime * dt)
+			ReverbInstance[Property] =
+				Lerp(ReverbInstance[Property], Value, 1 / self._SoundParams.LerpTime * dt)
 		end
-
 	end
 end
 
@@ -690,7 +723,7 @@ function ReverbObject:StartUpdate()
 		return
 	end
 
-	self._SteppedUpdate = RunService.RenderStepped:Connect(function (dt)
+	self._SteppedUpdate = RunService.RenderStepped:Connect(function(dt)
 		local StartTime = os.clock()
 
 		-- Defer destruction to next frame (after worker creates new parts)
@@ -717,7 +750,7 @@ function ReverbObject:StartUpdate()
 		end
 
 		self:_UpdateStep()
-		self.LastPerformanceTick = (os.clock() - StartTime)*1e3
+		self.LastPerformanceTick = (os.clock() - StartTime) * 1e3
 		self.StepComplete:Fire()
 	end)
 end
@@ -742,7 +775,7 @@ function ReverbObject:UpdatePosition(Vector: Vector3)
 end
 
 function ReverbObject:SetEmitObject(BasePart: BasePart)
-	self._EmitObject = BasePart 
+	self._EmitObject = BasePart
 end
 
 function ReverbObject:UpdateRayParams(RayParams: RayParams)
@@ -755,7 +788,10 @@ end
 
 function ReverbObject:SetReferenceCamera(CameraObject: Camera)
 	local self: ObjectMeta = self
-	assert(CameraObject.ClassName == "Camera", "Expected Camera; Got "..CameraObject.ClassName.."'.")
+	assert(
+		CameraObject.ClassName == "Camera",
+		"Expected Camera; Got " .. CameraObject.ClassName .. "'."
+	)
 	self._ReferenceCamera = CameraObject
 end
 

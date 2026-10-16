@@ -1,19 +1,19 @@
 local Filter = {}
-for i,v in ipairs(game.Workspace.House.Hitbox:GetChildren()) do
+for i, v in ipairs(game.Workspace.House.Hitbox:GetChildren()) do
 	if v:IsA("BasePart") then
-		table.insert(Filter,v)
+		table.insert(Filter, v)
 	end
 end
 
-for i,v in ipairs(game.Workspace.House.RoomRegions:GetChildren()) do
+for i, v in ipairs(game.Workspace.House.RoomRegions:GetChildren()) do
 	if v:IsA("BasePart") then
-		table.insert(Filter,v)
+		table.insert(Filter, v)
 	end
 end
 
-for i,v in ipairs(game.Workspace:GetChildren()) do
+for i, v in ipairs(game.Workspace:GetChildren()) do
 	if v.Name == "PathThrough" then
-		table.insert(Filter,v)
+		table.insert(Filter, v)
 	end
 end
 
@@ -31,7 +31,7 @@ if player.Character then
 	ReferenceCameraViewPort = game.Workspace.CurrentCamera.ViewportSize
 end
 
-local function FindParentModel(Part:BasePart)
+local function FindParentModel(Part: BasePart)
 	local Parent = Part.Parent
 	if Parent:IsA("Model") then
 		return Parent
@@ -42,14 +42,14 @@ local function FindParentModel(Part:BasePart)
 	end
 end
 
-local function StringToInstance(Table: {string}): {Instance}
+local function StringToInstance(Table: { string }): { Instance }
 	local newTable = {}
-	setmetatable(newTable, {__mode = "vk"})
-	for i,v in Table do
+	setmetatable(newTable, { __mode = "vk" })
+	for i, v in Table do
 		local segments = v:split(".")
 		local current = game.Workspace
 
-		for _,location in pairs(segments) do
+		for _, location in pairs(segments) do
 			current = current[location]
 		end
 
@@ -58,18 +58,18 @@ local function StringToInstance(Table: {string}): {Instance}
 	return newTable
 end
 
-local function InstanceToString(Table: {Instance}): {string}
+local function InstanceToString(Table: { Instance }): { string }
 	local newTable = table.clone(Table)
 	--print(newTable)
-	for i,v in ipairs(newTable) do
+	for i, v in ipairs(newTable) do
 		newTable[i] = v:GetFullName()
 	end
 	return newTable
 end
 
-local function RayCastClone(Table:RaycastResult)
+local function RayCastClone(Table: RaycastResult)
 	local newTable = {}
-	setmetatable(newTable, {__mode = "vk"})
+	setmetatable(newTable, { __mode = "vk" })
 	newTable.Position = Table.Position or nil
 	newTable.Instance = Table.Instance or nil
 	newTable.Material = Table.Material or nil
@@ -79,11 +79,12 @@ local function RayCastClone(Table:RaycastResult)
 end
 
 local function RayCast(EmitPosition, TaskIndex)
-	local MiddleOfViewport = ReferenceCameraViewPort/2
-	local Direction =  (EmitPosition - ReferenceCameraPosition).Unit * ((EmitPosition - ReferenceCameraPosition).Magnitude + .01)
-	
+	local MiddleOfViewport = ReferenceCameraViewPort / 2
+	local Direction = (EmitPosition - ReferenceCameraPosition).Unit
+		* ((EmitPosition - ReferenceCameraPosition).Magnitude + 0.01)
+
 	local SightRaycast = workspace:Raycast(ReferenceCameraPosition, Direction, RaycastParam)
-	
+
 	if SightRaycast then
 		if not SightRaycast.Instance:IsA("BasePart") then
 			MiddleOfViewport = nil

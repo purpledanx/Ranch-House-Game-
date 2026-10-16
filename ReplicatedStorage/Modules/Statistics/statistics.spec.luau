@@ -16,7 +16,7 @@ return function()
 
 		-- Check that the mode function can return multiple values
 		do
-			local mode = statistics.series.mode({1, 1, 2, 2})
+			local mode = statistics.series.mode({ 1, 1, 2, 2 })
 			expect(#mode).to.equal(2)
 			expect(mode[1]).to.equal(1)
 			expect(mode[2]).to.equal(2)
@@ -28,7 +28,9 @@ return function()
 	end)
 
 	it("should generate series properly", function()
-		local generatedSeries = statistics.series.generate(5, function() return 1 end)
+		local generatedSeries = statistics.series.generate(5, function()
+			return 1
+		end)
 
 		expect(#generatedSeries).to.equal(5)
 		expect(generatedSeries[1]).to.equal(1)
@@ -42,10 +44,8 @@ return function()
 		expect(statistics.series.mean(standardNormalSeries)).to.be.near(0, epsilon)
 		expect(statistics.series.standardDeviation(standardNormalSeries)).to.be.near(1, epsilon)
 
-		local nonStandardNormalSeries = statistics.series.generate(
-			generatedSeriesLength,
-			statistics.distributions.normal, 1, 1
-		)
+		local nonStandardNormalSeries =
+			statistics.series.generate(generatedSeriesLength, statistics.distributions.normal, 1, 1)
 		expect(statistics.series.mean(nonStandardNormalSeries)).to.be.near(1, epsilon)
 		expect(statistics.series.standardDeviation(nonStandardNormalSeries)).to.be.near(1, epsilon)
 	end)
@@ -59,7 +59,10 @@ return function()
 			lambda
 		)
 		expect(statistics.series.mean(exponentialSeries)).to.be.near(1 / lambda, epsilon)
-		expect(statistics.series.variance(exponentialSeries)).to.be.near(1 / (lambda * lambda), epsilon)
+		expect(statistics.series.variance(exponentialSeries)).to.be.near(
+			1 / (lambda * lambda),
+			epsilon
+		)
 	end)
 
 	it("should give approximate binomial distributions", function()
@@ -82,22 +85,19 @@ return function()
 		local standardDiscreteSeries = statistics.series.generate(
 			generatedSeriesLength,
 			statistics.distributions.standardDiscrete,
-			{0.01, 0.99},
-			{0, 1}
+			{ 0.01, 0.99 },
+			{ 0, 1 }
 		)
 		expect(statistics.series.mean(standardDiscreteSeries)).to.be.near(1, epsilon)
 
-		expect(statistics.distributions.standardDiscrete({-0.1, -0.1}, {1, 2})).to.equal(2)
+		expect(statistics.distributions.standardDiscrete({ -0.1, -0.1 }, { 1, 2 })).to.equal(2)
 	end)
 
 	it("should give approximate geometric distributions", function()
 		local p = 0.5
 
-		local exponentialSeries = statistics.series.generate(
-			generatedSeriesLength,
-			statistics.distributions.geometric,
-			p
-		)
+		local exponentialSeries =
+			statistics.series.generate(generatedSeriesLength, statistics.distributions.geometric, p)
 		expect(statistics.series.mean(exponentialSeries)).to.be.near((1 - p) / p, epsilon)
 		expect(statistics.series.variance(exponentialSeries)).to.be.near((1 - p) / (p * p), epsilon)
 	end)

@@ -1,1 +1,1 @@
-return { 'color3', '3' }
+return { "color3", "3" }

@@ -78,7 +78,11 @@ function PlayerDataClient.get(valueName: string)
 	return value
 end
 
-function PlayerDataClient._onDataLoaded(data: PlayerData, success: boolean, errorType: PlayerDataErrorType.EnumType?)
+function PlayerDataClient._onDataLoaded(
+	data: PlayerData,
+	success: boolean,
+	errorType: PlayerDataErrorType.EnumType?
+)
 	PlayerDataClient._data = data
 	PlayerDataClient._loadErrorType = errorType
 	PlayerDataClient._hasLoaded = true
@@ -113,9 +117,11 @@ function PlayerDataClient._listenForEvents()
 		PlayerDataClient._onDataUpdated(valueName, value)
 	end)
 
-	playerDataSaved.OnClientEvent:Connect(function(success: boolean, errorType: PlayerDataErrorType.EnumType?)
-		PlayerDataClient._onDataSaved(success, errorType)
-	end)
+	playerDataSaved.OnClientEvent:Connect(
+		function(success: boolean, errorType: PlayerDataErrorType.EnumType?)
+			PlayerDataClient._onDataSaved(success, errorType)
+		end
+	)
 end
 
 return PlayerDataClient

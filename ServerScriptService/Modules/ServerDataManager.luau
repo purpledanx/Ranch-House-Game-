@@ -29,17 +29,31 @@ local DEFAULT_DATA = {
 }
 
 for _, roomName in ipairs({
-	"BEDROOM 1", "BEDROOM 2", "GARAGE", "MASTER BEDROOM", "KITCHEN",
-	"GUEST ROOM", "TRUCK", "OUTSIDE", "LIVING ROOM", "DEN", "HALLWAY",
-	"BASEMENT", "BATHROOM",
+	"BEDROOM 1",
+	"BEDROOM 2",
+	"GARAGE",
+	"MASTER BEDROOM",
+	"KITCHEN",
+	"GUEST ROOM",
+	"TRUCK",
+	"OUTSIDE",
+	"LIVING ROOM",
+	"DEN",
+	"HALLWAY",
+	"BASEMENT",
+	"BATHROOM",
 }) do
-	DEFAULT_DATA.RoomValues[roomName] = {Temperature = 22, Freezing = false}
+	DEFAULT_DATA.RoomValues[roomName] = { Temperature = 22, Freezing = false }
 end
 
 local function copy(value)
-	if type(value) ~= "table" then return value end
+	if type(value) ~= "table" then
+		return value
+	end
 	local result = {}
-	for key, child in pairs(value) do result[key] = copy(child) end
+	for key, child in pairs(value) do
+		result[key] = copy(child)
+	end
 	return result
 end
 
@@ -62,11 +76,16 @@ end
 recordFieldTypes(DEFAULT_DATA, "")
 
 local function getPath(path)
-	if type(path) == "string" then path = string.split(path, ".") end
+	if type(path) == "string" then
+		path = string.split(path, ".")
+	end
 	assert(type(path) == "table" and #path > 0, "Expected a field path string or array")
 	local result = {}
 	for index, key in ipairs(path) do
-		assert(type(key) == "string" and key ~= "" and not string.find(key, ".", 1, true), "Invalid field path segment")
+		assert(
+			type(key) == "string" and key ~= "" and not string.find(key, ".", 1, true),
+			"Invalid field path segment"
+		)
 		result[index] = key
 	end
 	return result
@@ -75,7 +94,9 @@ end
 local function read(path)
 	local value = data
 	for _, key in ipairs(path) do
-		if type(value) ~= "table" then return nil end
+		if type(value) ~= "table" then
+			return nil
+		end
 		value = value[key]
 	end
 	return value
@@ -119,24 +140,38 @@ function ServerDataManager.SetValue(path, value)
 	local expectedType = fieldTypes[pathString]
 	assert(expectedType, "Unknown server data field: " .. pathString)
 	if expectedType == "Instance?" then
-		assert(value == nil or typeof(value) == "Instance", pathString .. " expects an Instance or nil")
+		assert(
+			value == nil or typeof(value) == "Instance",
+			pathString .. " expects an Instance or nil"
+		)
 	else
 		assert(type(value) == expectedType, pathString .. " expects " .. expectedType)
 		if expectedType == "number" then
-			assert(value == value and math.abs(value) < math.huge, pathString .. " expects a finite number")
+			assert(
+				value == value and math.abs(value) < math.huge,
+				pathString .. " expects a finite number"
+			)
 		end
 	end
 
 	local parent = data
-	for index = 1, #keys - 1 do parent = parent[keys[index]] end
+	for index = 1, #keys - 1 do
+		parent = parent[keys[index]]
+	end
 	local key = keys[#keys]
 	local oldValue = parent[key]
-	if oldValue == value then return false end
+	if oldValue == value then
+		return false
+	end
 	parent[key] = value
 
 	if keys[1] == "GameStarted" or keys[1] == "DataLoaded" or keys[1] == "PartyValues" then
 		publicRevision = publicRevision + 1
-		Network:FireAllClients("ServerDataChanged", ServerDataManager.GetPublicData(), publicRevision)
+		Network:FireAllClients(
+			"ServerDataChanged",
+			ServerDataManager.GetPublicData(),
+			publicRevision
+		)
 	end
 	changed:Fire(pathString, value, oldValue)
 	return true

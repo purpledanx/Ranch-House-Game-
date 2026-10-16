@@ -1,1 +1,1 @@
-return { 'v2i16', '4' }
+return { "v2i16", "4" }

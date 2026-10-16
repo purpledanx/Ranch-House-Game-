@@ -132,7 +132,10 @@ function SessionLockedDataStoreWrapper._lockMetadata(
 end
 
 -- Removes the lock identifier from the metadata table
-function SessionLockedDataStoreWrapper._unlockMetadata(self: ClassType, metadata: { [any]: any }): { [any]: any }
+function SessionLockedDataStoreWrapper._unlockMetadata(
+	self: ClassType,
+	metadata: { [any]: any }
+): { [any]: any }
 	return TableUtils.merge(metadata, { lockId = TableUtils.NoValue })
 end
 
@@ -143,7 +146,8 @@ function SessionLockedDataStoreWrapper._requestAsync(
 	transformCallback: TransformCallback,
 	optionalLockSettings: LockSettings?
 ): (boolean, string | any, DataStoreKeyInfo?)
-	local lockSettings = TableUtils.merge(DEFAULT_LOCK_SETTINGS, optionalLockSettings) :: LockSettings
+	local lockSettings =
+		TableUtils.merge(DEFAULT_LOCK_SETTINGS, optionalLockSettings) :: LockSettings
 	local lockTime = os.clock()
 
 	local keyWasSafeToUpdate = true
@@ -155,7 +159,10 @@ function SessionLockedDataStoreWrapper._requestAsync(
 		key,
 		function(currentValue: any, currentKeyInfo: DataStoreKeyInfo?)
 			-- If the key is deemed 'unsafe' to write to, we only want to proceed when lockSettings.overwriteLock is true
-			if not self:_isKeySafeToUpdate(key, lockSettings, currentKeyInfo) and not lockSettings.overwriteLock then
+			if
+				not self:_isKeySafeToUpdate(key, lockSettings, currentKeyInfo)
+				and not lockSettings.overwriteLock
+			then
 				keyWasSafeToUpdate = false
 				return nil
 			end
@@ -166,7 +173,8 @@ function SessionLockedDataStoreWrapper._requestAsync(
 			end
 
 			-- To prevent race conditions we do not allow transformCallback to yield
-			local value, userIds, metadata = noYield(transformCallback, currentValue, currentKeyInfo)
+			local value, userIds, metadata =
+				noYield(transformCallback, currentValue, currentKeyInfo)
 			metadata = metadata or {}
 
 			-- We cannot return nil or the key metadata will not be updated, so instead we will use a stand-in
@@ -287,7 +295,10 @@ end
 
 -- Refreshes the lock this server has on a key by updating the key without changing its value
 -- This should be called every lockSettings.expiryTime seconds unless another request is made
-function SessionLockedDataStoreWrapper.refreshLockAsync(self: ClassType, key: string): (boolean, string?)
+function SessionLockedDataStoreWrapper.refreshLockAsync(
+	self: ClassType,
+	key: string
+): (boolean, string?)
 	return self:_requestAsync(key, function(value: any, keyInfo: DataStoreKeyInfo)
 		local userIds = if keyInfo then keyInfo:GetUserIds() else nil
 		local metadata = if keyInfo then keyInfo:GetMetadata() else nil

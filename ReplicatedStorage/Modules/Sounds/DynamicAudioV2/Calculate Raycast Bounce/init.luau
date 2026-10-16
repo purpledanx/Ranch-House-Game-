@@ -119,6 +119,7 @@ local function Reflect(Direction: Vector3, RayNormal: Vector3)
 end
 
 local Raycast
+
 local function ShootRay(Origin: Vector3, Direction: Vector3, MaxDistance)
 	--debug.profilebegin("Raycast Bounce")
 	Raycast =  workspace:Raycast(Origin, Direction * MaxDistance, RaycastParam)

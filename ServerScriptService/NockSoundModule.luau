@@ -9,9 +9,9 @@ local sound4 = sound.SoundPart4["knock knock"]
 local function nockstart()
 	active = true
 	while active do
-		local timewait = math.random(60,180)
-		local soundnum = math.random(1,4)
-		print("waiting:"..timewait.."seconds")
+		local timewait = math.random(60, 180)
+		local soundnum = math.random(1, 4)
+		print("waiting:" .. timewait .. "seconds")
 		task.wait(timewait)
 		if soundnum == 1 then
 			sound1:Play()

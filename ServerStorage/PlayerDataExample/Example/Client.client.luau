@@ -8,7 +8,10 @@ local playerDataFolder = playerDataExample:FindFirstChild("PlayerData")
 assert(playerDataFolder, "PlayerDataExample is missing its PlayerData folder")
 
 local clientModule = playerDataFolder:FindFirstChild("Client")
-assert(clientModule and clientModule:IsA("ModuleScript"), "PlayerData.Client must be a ModuleScript")
+assert(
+	clientModule and clientModule:IsA("ModuleScript"),
+	"PlayerData.Client must be a ModuleScript"
+)
 
 local PlayerDataClient = require(clientModule)
 
