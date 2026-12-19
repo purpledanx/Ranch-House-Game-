@@ -94,6 +94,9 @@ end
 Network:BindEvents({
 
 	PickupItem = function(player, target)
+		if Runtime.Finishing or Runtime.Ended then
+			return
+		end
 		local ok, reason = Pickup.Pickup(player, target, Runtime.Equipment)
 		if not ok then
 			warn("[PickupItem] " .. tostring(reason))
@@ -101,6 +104,9 @@ Network:BindEvents({
 	end,
 
 	DroppedTool = function(player, tool)
+		if Runtime.Finishing or Runtime.Ended then
+			return
+		end
 		local ok, reason = Pickup.Drop(player, tool, Runtime.Equipment)
 		if not ok then
 			warn("[DroppedTool] " .. tostring(reason))

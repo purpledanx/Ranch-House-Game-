@@ -15,7 +15,7 @@ function UVLight:Read()
 	local marks = {}
 	if deps.Evidence then
 		for _, signal in ipairs(deps.Evidence:Read("UV", item:GetPosition(), item.Definition.Range)) do
-			table.insert(marks, { Position = signal.Position, Kind = signal.Value })
+			table.insert(marks, { Position = signal.Position, Kind = signal.Value, Source = signal.Source })
 		end
 	end
 	return { Marks = marks }

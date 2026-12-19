@@ -1,6 +1,7 @@
 -- Displays ghost manifestations, hunt flicker, and equipment effects.
 local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
+local setLights = require(game.ReplicatedStorage.Shared.EquipmentLights)
 local GhostEffectsController = {}
 GhostEffectsController.__index = GhostEffectsController
 
@@ -74,18 +75,37 @@ function GhostEffectsController:Step()
 		end
 	end
 	player:SetAttribute("GhostHeartbeat", heartbeat)
-	if tool then
-		local powered = tool:GetAttribute("Powered") == true or tool:GetAttribute("Lit") == true
-		local disrupted = tool:GetAttribute("Interfering") == true
-		for _, object in ipairs(tool:GetDescendants()) do
-			if object:IsA("Light") then
-				object.Enabled = powered and (not disrupted or math.floor(now * 12) % 2 == 0)
-			end
+	local disrupted = tool and tool:GetAttribute("EquipmentId") and tool:GetAttribute("Interfering")
+	local flickering = disrupted and tool:GetAttribute("Powered") and tool or nil
+	if self.Flickering ~= flickering then
+		self:RestoreLights()
+		self.Flickering = flickering
+	end
+	if flickering then
+		local pulse = math.floor(now * 12) % 2 == 0
+		if self.Pulse ~= pulse then
+			self.Pulse = pulse
+			setLights(flickering, pulse)
 		end
+	elseif tool and tool:GetAttribute("EquipmentId") and tool:GetAttribute("Lit") ~= nil then
+		setLights(tool, tool:GetAttribute("Lit"))
 	end
 end
 
+function GhostEffectsController:RestoreLights()
+	local tool = self.Flickering
+	if tool and tool.Parent then
+		setLights(
+			tool,
+			tool:GetAttribute("Powered") == true and not tool:GetAttribute("Interfering")
+		)
+	end
+	self.Flickering = nil
+	self.Pulse = nil
+end
+
 function GhostEffectsController:Destroy()
+	self:RestoreLights()
 	for _, connection in ipairs(self.Connections) do
 		connection:Disconnect()
 	end

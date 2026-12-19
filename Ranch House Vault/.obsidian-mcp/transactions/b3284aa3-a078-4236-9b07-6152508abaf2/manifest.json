@@ -1,0 +1,18 @@
+{
+  "id": "b3284aa3-a078-4236-9b07-6152508abaf2",
+  "state": "committed",
+  "createdAt": "2026-12-19T10:16:18.953Z",
+  "snapshots": [
+    {
+      "path": "EquipmentSystem.md",
+      "operation": "write",
+      "entryType": "file",
+      "phase": "applied",
+      "plannedEtag": "6604ecbebb5cc8a12b658e6cdadc3843df065dbd31be548c84c1fb09dcb7efb7",
+      "recoverable": true,
+      "existed": false,
+      "committedEtag": "6604ecbebb5cc8a12b658e6cdadc3843df065dbd31be548c84c1fb09dcb7efb7"
+    }
+  ],
+  "completedAt": "2026-12-19T10:16:19.004Z"
+}

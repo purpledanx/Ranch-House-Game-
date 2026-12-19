@@ -30,18 +30,15 @@ local methods = {}
 local nodeMeta = { __index = methods }
 
 local function node(class, name, parent)
-	local result = setmetatable(
-		{
-			ClassName = class,
-			Name = name,
-			Parent = parent,
-			Attributes = {},
-			ChildAdded = signal(),
-			DescendantAdded = signal(),
-			DescendantRemoving = signal(),
-		},
-		nodeMeta
-	)
+	local result = setmetatable({
+		ClassName = class,
+		Name = name,
+		Parent = parent,
+		Attributes = {},
+		ChildAdded = signal(),
+		DescendantAdded = signal(),
+		DescendantRemoving = signal(),
+	}, nodeMeta)
 	table.insert(nodes, result)
 	return result
 end
@@ -195,6 +192,16 @@ templateHandle.Anchored = true
 node("SpotLight", "Light", templateHandle)
 local originalScript = node("Script", "ExistingScript", flashlightTemplate)
 originalScript.Enabled = true
+node("LocalScript", "FlashlightClient", flashlightTemplate).Enabled = true
+node("Script", "FlashlightServer", flashlightTemplate).Enabled = true
+node("Beam", "Beam", templateHandle)
+node("Sound", "ON", templateHandle)
+node("Sound", "OFF", templateHandle)
+
+function methods:Play()
+	self.Plays = (self.Plays or 0) + 1
+end
+
 local dropTemplate = node("Model", "Flashlight", models)
 node("Part", "Handle", dropTemplate).Position = Vector3.zero
 local player = node("Player", "Player", game)
@@ -237,6 +244,25 @@ assert(
 	"Flashlight module must operate its light"
 )
 
+for _, name in { "FlashlightClient", "FlashlightServer" } do
+	assert(not held:FindFirstChild(name).Enabled, "Legacy switches must not run on pickup")
+	assert(flashlightTemplate:FindFirstChild(name).Enabled, "Do not modify stored scripts")
+end
+local lamp = controllers:Resolve(held)
+local click = held:FindFirstChild("ON", true)
+local beam = held:FindFirstChild("Beam", true)
+assert(beam.Enabled and click.Plays == 1)
+assert(not controllers:Handle(player, held, "Toggle"), "F and click share a cooldown")
+lamp:Publish()
+assert(click.Plays == 1 and not held:FindFirstChild("OFF", true).Plays)
+lamp.Power.Interfering = true
+lamp:Publish()
+assert(not beam.Enabled and not held:FindFirstChild("Light", true).Enabled)
+assert(held:GetAttribute("Powered") and click.Plays == 1)
+lamp.Power.Interfering = false
+lamp:Publish()
+assert(beam.Enabled and click.Plays == 1)
+
 ok, reason = Pickup.Drop(player, held, controllers)
 assert(ok, reason)
 assert(held.Destroyed)
@@ -245,6 +271,44 @@ assert(dropped and controllers:Resolve(dropped).Power.Enabled, "Drop must preser
 assert(Pickup.Pickup(player, dropped, controllers))
 held = player.Character:FindFirstChildOfClass("Tool")
 assert(held:GetAttribute("Powered"), "Repickup must preserve power and controller state")
+
+assert(not held:FindFirstChild("ON", true).Plays, "Repickup is not a switch action")
+lamp.NextUse = 0
+assert(controllers:Handle(player, held, "Toggle"))
+assert(
+	not held:FindFirstChild("Beam", true).Enabled and held:FindFirstChild("OFF", true).Plays == 1
+)
+
+local function register(name)
+	local item = pickupModel(name)
+	return controllers:Register(item)
+end
+local reader = register("EMF")
+assert(reader:Action(player, "Read"))
+assert(reader:Action(player, "Toggle"), "Passive polling must not block a switch")
+assert(not reader:Action(player, "Read"), "Read must still be rate limited")
+reader.NextRead = 0
+local readOK, level = reader:Action(player, "Read")
+assert(readOK and level == 1, "The next poll must see the new power state")
+assert(not reader:Action(player, "Toggle"), "A read must not shorten the manual cooldown")
+local box = register("Spirit Box")
+assert(not box:Action(player, "Ask", "Invalid"))
+assert(box:Action(player, "Use") and box.Power.Enabled, "A rejected question must not block power")
+assert(not box:Action(player, "Toggle"), "Spirit Box click and F operate the same switch")
+local book = register("OpenedBook")
+assert(not book:Action(player, "Toggle"))
+local bookOK, writing = book:Action(player, "Use")
+assert(bookOK and writing == "Blank", "An unsupported switch must not block checking the book")
+local camera = register("Orbs")
+assert(camera:Action(player, "Toggle"))
+local cameraOK, reading = camera:Action(player, "Read")
+assert(
+	cameraOK and reading.Orbs == false,
+	"Camera should read without giving false evidence before D8"
+)
+print(
+	"PASS flashlight feedback, cooldown separation, rejected actions, Spirit Box and truck aliases"
+)
 
 local far = pickupModel("Flashlight", 30)
 assert(not Pickup.Pickup(player, far, controllers) and not far.Destroyed)

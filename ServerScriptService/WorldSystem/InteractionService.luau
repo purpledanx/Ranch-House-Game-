@@ -66,13 +66,13 @@ function InteractionService:Interact(ghost, multiple, remotePosition)
 			)
 			self.PropsMoved += 1
 		end
-		self:LeaveEvidence(ghost, part.Position, kind)
+		self:LeaveEvidence(ghost, part.Position, kind, part)
 		interacted = true
 	end
 	if not interacted and not multiple then
-		local door = self.Doors.InteractNearest(position, 12)
+		local door, panel = self.Doors.InteractNearest(position, 12)
 		if door then
-			self:LeaveEvidence(ghost, door, "Door")
+			self:LeaveEvidence(ghost, door, "Door", panel)
 			interacted = true
 		end
 	end
@@ -82,7 +82,7 @@ function InteractionService:Interact(ghost, multiple, remotePosition)
 	return interacted
 end
 
-function InteractionService:LeaveEvidence(ghost, position, kind)
+function InteractionService:LeaveEvidence(ghost, position, kind, surface)
 	local level = ghost:HasEvidence("EMF Level 5") and ghost.Random:NextNumber() < 0.3 and 5
 		or (kind == "Throw" and 3 or 2)
 	self.Evidence:Add("EMF", position, level, 20)
@@ -96,7 +96,8 @@ function InteractionService:LeaveEvidence(ghost, position, kind)
 				"UV",
 				position,
 				obake and ghost.Random:NextNumber() < 0.2 and "SixFingers" or "Fingerprint",
-				obake and 40 or 90
+				obake and 40 or 90,
+				surface
 			)
 		end
 	end

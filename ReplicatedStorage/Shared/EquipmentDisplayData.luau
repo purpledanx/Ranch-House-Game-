@@ -1,5 +1,9 @@
 -- Implements equipment display data.
 return table.freeze({
+	PickupRange = 5,
+	PlacementRange = 10,
+	UVFadeSeconds = 1,
+	UVReflection = 0.15,
 	Questions = {
 		Location = "Where are you?",
 		Age = "How old are you?",
@@ -9,6 +13,8 @@ return table.freeze({
 		EMF = "EMFReader",
 		["Spirit Box"] = "SpiritBox",
 		GhostBook = "WritingBook",
+		OpenedBook = "WritingBook",
+		Orbs = "VideoCamera",
 		["Ghost Writing Book"] = "WritingBook",
 		["D.O.T.S. Projector"] = "DOTS",
 		["UV Light"] = "UVLight",

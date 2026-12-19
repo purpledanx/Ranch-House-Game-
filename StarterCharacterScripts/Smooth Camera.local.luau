@@ -12,11 +12,8 @@ local Network = require(ReplicatedStorage.Modules.Util.Network)
 local CanViewBody = true
 local CinematicMode = false
 local Running = true
-local FreeMouse = false
 local MoveForward, MoveLeft, MoveBack, MoveRight, ShiftPressed = false, false, false, false, false
 local PKeyPressed = false
-
-local MouseToggleSettings = { allowed = true, activationKey = Enum.KeyCode.V }
 
 local WalkSpeeds = {
 	enabled = false, -- Walk Speed Directions Cause Why Not :3
@@ -115,7 +112,7 @@ function UpdateCharacterTransparency()
 				v.CanCollide = false
 			end
 		end
-		if v:IsA("Decal") then
+		if v:IsA("Decal") and not v:FindFirstAncestorOfClass("Tool") then
 			v:Destroy()
 		end
 		if v:IsA("Accessory") then
@@ -129,9 +126,15 @@ function UpdateCharacterTransparency()
 	end
 end
 
-local function UpdateAngles(delta)
-	local adjustedDelta = Vector2.new(delta.X / MouseSensitivity, delta.Y / MouseSensitivity)
-		* Smoothness
+local function cursorFree()
+	return Player:GetAttribute("JournalOpen") or Player:GetAttribute("FreeMouse")
+end
+
+local function UpdateAngles(delta, sensitivity)
+	if cursorFree() then
+		return
+	end
+	local adjustedDelta = Vector2.new(delta.X / sensitivity, delta.Y / sensitivity) * Smoothness
 	local newX = TargetAngleX - adjustedDelta.Y
 	TargetAngleX = math.clamp(newX, -80, 80)
 	TargetAngleY = (TargetAngleY - adjustedDelta.X) % 360
@@ -231,15 +234,6 @@ local function HandleHeadBobbing(deltaTime)
 	Vect3 = Lerp(Vect3, Camera.CFrame.LookVector, 0.125 * deltaTime)
 end
 
-local function ToggleFreeMouse(inputObject)
-	if
-		inputObject.KeyCode == MouseToggleSettings.activationKey
-		and inputObject.UserInputType == Enum.UserInputType.Keyboard
-	then
-		FreeMouse = not FreeMouse and MouseToggleSettings.allowed or false
-	end
-end
-
 local function ToggleCinematicMode()
 	if ShiftPressed and PKeyPressed then
 		if not CinematicMode then
@@ -312,8 +306,6 @@ end
 -- Code
 InputService.InputBegan:Connect(function(inputObject)
 	if inputObject.UserInputType == Enum.UserInputType.Keyboard then
-		ToggleFreeMouse(inputObject)
-
 		local action = KeyBindings[inputObject.KeyCode]
 		if action then
 			action()
@@ -332,20 +324,19 @@ InputService.InputEnded:Connect(function(inputObject)
 	end
 end)
 
-if InputService.TouchEnabled then
-	MouseSensitivity = 0.7
-	InputService.TouchMoved:Connect(function(inputObject, gameProcessedEvent)
-		if inputObject.UserInputType == Enum.UserInputType.Touch and not gameProcessedEvent then
-			UpdateAngles(inputObject.Delta)
-		end
-	end)
-else
-	InputService.InputChanged:Connect(function(inputObject)
-		if inputObject.UserInputType == Enum.UserInputType.MouseMovement then
-			UpdateAngles(inputObject.Delta)
-		end
-	end)
-end
+InputService.TouchMoved:Connect(function(inputObject, gameProcessedEvent)
+	if not gameProcessedEvent then
+		UpdateAngles(inputObject.Delta, 0.7)
+	end
+end)
+InputService.InputChanged:Connect(function(inputObject)
+	if
+		inputObject.UserInputType == Enum.UserInputType.MouseMovement
+		and InputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
+	then
+		UpdateAngles(inputObject.Delta, MouseSensitivity)
+	end
+end)
 
 Bobbing = RunService.RenderStepped:Connect(HandleHeadBobbing)
 
@@ -388,9 +379,9 @@ RunService.RenderStepped:Connect(function()
 
 		Running = (Camera.Focus.p - Camera.CoordinateFrame.p).Magnitude >= 1
 
-		if FreeMouse or (InputService.TouchEnabled or not MouseToggleSettings.allowed) then
+		if cursorFree() or InputService.PreferredInput == Enum.PreferredInput.Touch then
 			InputService.MouseBehavior = Enum.MouseBehavior.Default
-		elseif not InputService.TouchEnabled then
+		else
 			InputService.MouseBehavior = Enum.MouseBehavior.LockCenter
 		end
 

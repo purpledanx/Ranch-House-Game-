@@ -1,0 +1,18 @@
+{
+  "id": "d16c64bd-25bb-4cfb-9f1d-f4d855316be3",
+  "state": "committed",
+  "createdAt": "2026-12-19T10:16:18.809Z",
+  "snapshots": [
+    {
+      "path": "GhostSystem.md",
+      "operation": "write",
+      "entryType": "file",
+      "phase": "applied",
+      "plannedEtag": "4ad6295680ca50f23c95d1723efd3fca26b37b48dfd05a4a36a746f413d6f86f",
+      "recoverable": true,
+      "existed": false,
+      "committedEtag": "4ad6295680ca50f23c95d1723efd3fca26b37b48dfd05a4a36a746f413d6f86f"
+    }
+  ],
+  "completedAt": "2026-12-19T10:16:18.858Z"
+}

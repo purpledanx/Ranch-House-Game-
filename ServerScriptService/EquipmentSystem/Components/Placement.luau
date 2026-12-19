@@ -1,4 +1,5 @@
 -- Validates nearby equipment placement against world geometry.
+local Display = require(game.ReplicatedStorage.Shared.EquipmentDisplayData)
 local Placement = {}
 
 function Placement.Validate(player, position, rooms)
@@ -14,7 +15,7 @@ function Placement.Validate(player, position, rooms)
 		return nil
 	end
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	if not root or (root.Position - position).Magnitude > 10 then
+	if not root or (root.Position - position).Magnitude > Display.PlacementRange then
 		return nil
 	end
 	local params = RaycastParams.new()

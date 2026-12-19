@@ -9,6 +9,9 @@ end
 
 function SpiritBox:Action(player, action, question)
 	local item = self.Equipment
+	if action == "Use" then
+		return item:TogglePower()
+	end
 	if action ~= "Ask" or not questions[question] then
 		return false, "InvalidQuestion"
 	end

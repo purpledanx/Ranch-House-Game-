@@ -343,8 +343,10 @@ function module.InteractNearest(position, range)
 		return nil
 	end
 	local part = state.hinge or state.leaves[1].hinge
+	local door = state.rig:FindFirstChild("Door")
+	local panel = basePart(door) or (door and basePart(door:FindFirstChild("Door")))
 	task.spawn(setOpen, state, not state.open)
-	return part.Position
+	return part.Position, panel or basePart(state.prompt.Parent)
 end
 
 function module.SlamNearest(position, range)

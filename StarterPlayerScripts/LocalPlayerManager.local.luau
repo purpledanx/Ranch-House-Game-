@@ -1,6 +1,7 @@
 -- Handles the local HUD, room display, and legacy pickup input.
 local player = game.Players.LocalPlayer
-local mouse = player:GetMouse()
+local aim = require(script.Parent.Controllers.EquipmentAim)
+local display = require(game.ReplicatedStorage.Shared.EquipmentDisplayData)
 local _character = player.Character or player.CharacterAdded:Wait()
 
 local TeleportService = game:GetService("TeleportService")
@@ -75,7 +76,12 @@ end
 
 local function ToolPickupGuiClicked()
 	local target = pickupTarget
-	if ToolPickupGUI.Enabled and target and target:IsDescendantOf(workspace) then
+	if
+		not player:GetAttribute("JournalOpen")
+		and ToolPickupGUI.Enabled
+		and target
+		and target:IsDescendantOf(workspace)
+	then
 		Network:FireServer("PickupItem", target)
 	end
 end
@@ -116,12 +122,43 @@ local function findFirstAncestorWithToolAttribute(instance)
 end
 
 local function InputChanged()
-	if pickupButtonHovered and pickupTarget and pickupTarget:IsDescendantOf(workspace) then
-		return
+	local phase = workspace:GetAttribute("ContractPhase")
+	local blocked = player:GetAttribute("JournalOpen") or phase == "Finishing" or phase == "Results"
+	local tool
+	if not blocked then
+		if
+			pickupButtonHovered
+			and player:GetAttribute("FreeMouse")
+			and pickupTarget
+			and pickupTarget:IsDescendantOf(workspace)
+		then
+			tool = pickupTarget
+		else
+			local hit = aim(display.PickupRange, false)
+			tool = findFirstAncestorWithToolAttribute(hit and hit.Instance)
+		end
 	end
-	local tool = findFirstAncestorWithToolAttribute(mouse.Target)
-	if tool and player.Character and tool:IsDescendantOf(player.Character) then
-		tool = nil
+	if tool then
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local handle = (tool:IsA("BasePart") and tool)
+			or tool:FindFirstChild("Handle", true)
+			or tool:FindFirstChildWhichIsA("BasePart", true)
+		local truck = workspace:FindFirstChild("Truck")
+		if
+			not root
+			or not handle
+			or not handle:IsA("BasePart")
+			or (handle.Position - root.Position).Magnitude > display.PickupRange
+			or (
+				tool.Parent ~= workspace:FindFirstChild("Tools")
+				and tool.Parent ~= (truck and truck:FindFirstChild("Tools"))
+			)
+		then
+			tool = nil
+		end
+	end
+	if tool == pickupTarget then
+		return
 	end
 	local adornee = tool
 		and (
@@ -129,12 +166,15 @@ local function InputChanged()
 			or (tool:IsA("BasePart") and tool)
 			or tool:FindFirstChildWhichIsA("BasePart", true)
 		)
-	pickupTarget = adornee
+	pickupTarget = adornee and tool or nil
 	ToolPickupGUI.Adornee = adornee
 	ToolPickupGUI.Enabled = pickupTarget ~= nil
 end
 
 local function InputEnded(input, isProcessed)
+	if player:GetAttribute("JournalOpen") then
+		return
+	end
 	if input.KeyCode == Enum.KeyCode.E and not isProcessed then
 		InputChanged()
 		ToolPickupGuiClicked()
@@ -152,7 +192,7 @@ end
 
 UserInputService.InputEnded:Connect(InputEnded)
 
-UserInputService.InputChanged:Connect(InputChanged)
+game:GetService("RunService").Heartbeat:Connect(InputChanged)
 
 ToolPickupGUI.TextButton.MouseEnter:Connect(function()
 	pickupButtonHovered = true

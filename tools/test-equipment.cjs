@@ -13,12 +13,14 @@ const factory = read(base + 'TemplateFactory.luau')
     .replace('require(script.Parent.EquipmentDefinitions)', 'definitions');
 bundle += read('tests/equipment-templates.spec.luau').replace('-- FACTORY', wrap('factory', factory));
 let modules = wrap('Charges', read(base + 'Components/Charges.luau')) + wrap('Power', read(base + 'Components/Power.luau'));
+modules += wrap('setLights', read('ReplicatedStorage/Shared/EquipmentLights.luau'));
 modules += 'local toolModules = {}\n';
 for (const file of fs.readdirSync(base + 'Tools')) {
     const id = file.replace('.luau', '');
     modules += 'toolModules["' + id + '"] = (function()\n' + read(base + 'Tools/' + file) + '\nend)()\n';
 }
 const replacements = {
+    'require(game.ReplicatedStorage.Shared.EquipmentLights)': 'setLights',
     'require(script.Parent.TemplateFactory)': 'factory',
     'require(script.Parent.EquipmentDefinitions)': 'definitions',
     'require(script.Parent.Equipment)': 'State',

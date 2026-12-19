@@ -13,6 +13,7 @@ local function equal(actual, expected)
 end
 
 local Rules = import("HuntRules")
+local ContractRules = import("ContractRules")
 local Config = import("Config")
 local Charges = import("Charges")
 local Power = import("Power")
@@ -24,6 +25,17 @@ local Ghost = import("Ghost")
 local Evidence = import("EvidenceService")
 local Hunt = import("GhostHunt")
 local Truck = import("TruckService")
+
+test("Truck departure is manual and requires every living investigator", function()
+	equal(ContractRules.Outcome({ Present = 1, Dead = 0, Aboard = 1 }, false), nil)
+	equal(ContractRules.Outcome({ Present = 3, Dead = 1, Aboard = 1 }, true), nil)
+	equal(ContractRules.Outcome({ Present = 3, Dead = 1, Aboard = 2 }, true), "Departed")
+end)
+
+test("A wipe is a failure, and an empty team abandons the contract", function()
+	equal(ContractRules.Outcome({ Present = 2, Dead = 2, Aboard = 0 }, false), "TeamWipe")
+	equal(ContractRules.Outcome({ Present = 0, Dead = 0, Aboard = 0 }, false), "Abandoned")
+end)
 
 local function huntContext()
 	return {

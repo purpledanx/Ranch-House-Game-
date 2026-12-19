@@ -1,6 +1,8 @@
 # Investigation implementation
 
-The green entrance (`House.Doors.D8`) fires `ServerStorage.BindableEvents.DoorOpen`. `Bootstrap` listens once and calls `Runtime.Start()`. Tool modules and pickup are available immediately. Investigation startup is also scheduled when Runtime loads; the door event calls the same guarded start method. Reopening it does not create another ghost.
+The green entrance (`House.Doors.D8`) fires `ServerStorage.BindableEvents.DoorOpen`. `Bootstrap` listens once and calls `Runtime.Start()`. Tool modules and pickup are available immediately, but requiring Runtime does not start the investigation. Reopening D8 does not create another ghost.
+
+Open **Journal** to mark clues and select a personal guess. Evidence only filters public candidates; the journal does not confirm evidence or reveal the selected ghost before results. **Depart from truck** succeeds only when every living investigator is in the `TRUCK` room. A team wipe ends the contract as failed, and an empty server abandons it. Results lock guesses and show the ghost and the player's own verdict. The server handles one contract; a new contract needs a fresh server.
 
 ## Organization and ownership
 
@@ -39,7 +41,7 @@ Existing place requirements:
 | `ServerStorage.Assets.GhostModels` | Models with a Humanoid and PrimaryPart; optional `Gender` attribute. |
 | `Workspace.House.Doors.D8` | The green entrance, registered by the existing door manager. |
 | `Workspace.Truck.TruckMonitor` | The monitor BasePart, or a model containing `Screen`, `Display`, `MonitorScreen`, or a screen SurfaceGui. |
-| `Workspace.Truck.TruckKeyboard.group1` | A BasePart or a group containing one; gets a server-side ClickDetector. |
+| `Workspace.Truck.TruckKeyboard.group1.TouchSensor` | BasePart with a server-side ClickDetector; if `group1` is absent, put `TouchSensor` directly under `TruckKeyboard`. |
 
 `TruckController` renders a ViewportFrame on a SurfaceGui adorning the monitor. Clicking the physical keyboard cycles a shared server-selected camera. The player keeps their normal camera. There is no truck spectate ScreenGui. If the monitor faces the wrong direction, set the screen part's `ScreenFace` string attribute to `Front`, `Back`, `Left`, `Right`, `Top`, or `Bottom`. A camera can supply a `CameraAttachment` for its lens orientation.
 
@@ -61,8 +63,8 @@ In Studio, enable microphone access in Experience Settings. Set `VoiceChatServic
 
 - **V:** local push-to-talk, or toggle when toggle mode is selected.
 - **B:** radio push-to-talk. During hunts, transmitting can reveal the sender even without speech.
-- The voice button cycles push-to-talk, toggle, and voice activation.
-- The generated equipment panel and voice-mode button have been removed. Equipment input remains connected for existing registered tools.
+- The voice controller has internal push-to-talk, toggle, and voice-activation modes; there is no mode selector in the current UI.
+- The held-tool display shows supported readings. The Spirit Box offers **Location**, **Age**, and **Presence** buttons without a microphone.
 - Click or press **E** to pick up with the existing pickup GUI. **F** toggles electronic power, clicking uses the held tool, **R** places, and **G** drops.
 
 Microphone activity uses client-side `AudioAnalyzer.RmsLevel`; audio analysis does not run on the server. Reports expire and the server derives position, floor, life state, range, and ghost response. A modified client can still lie about its own microphone activity. Speech uses `AudioSpeechToText` only during an explicit question session; transcripts are not stored or broadcast. Custom tool controls can call the equipment action API for text questions or start a microphone question session.
@@ -87,7 +89,7 @@ end
 
 Other public ghost methods include `RequestEvent`, `Provoke`, `RespondToSpiritBox`, `ApplyIncense`, `Photograph`, and `Destroy`. An ordinary Spirit Box question does not request a hunt. `CursedObject` demonstrates an explicit tool-triggered hunt.
 
-`Runtime.Inventory` exists before the investigation for profile loading. `Buy`, `Sell`, and `Contribute` are server APIs for a future shop/loadout UI. Contributors and holders are separate. `Runtime.EndRound()` settles losses and cleans up the contract; surviving contributors recover unused items regardless of where those items were dropped. A server is currently one contract; a second contract uses a fresh server.
+`Runtime.Inventory` exists before the investigation for profile loading. `Buy`, `Sell`, and `Contribute` are server APIs for a future shop/loadout UI. Contributors and holders are separate. `Runtime.EndRound(outcome)` settles losses and cleans up the contract; surviving contributors recover unused items regardless of where those items were dropped. A server is currently one contract; a second contract uses a fresh server.
 
 ## Scope and tuning
 

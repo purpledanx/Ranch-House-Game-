@@ -1,0 +1,8 @@
+{
+  "rho-network:check-update": [
+    {
+      "modifiers": [],
+      "key": "F12"
+    }
+  ]
+}

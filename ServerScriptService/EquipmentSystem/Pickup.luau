@@ -1,7 +1,8 @@
 -- Clones the original Tools and ToolModels; pickup never requires prior registration.
 local ServerStorage = game:GetService("ServerStorage")
 local Templates = require(script.Parent.TemplateFactory)
-local Aliases = require(game.ReplicatedStorage.Shared.EquipmentDisplayData).Aliases
+local Display = require(game.ReplicatedStorage.Shared.EquipmentDisplayData)
+local Aliases = Display.Aliases
 local Placement = require(script.Parent.Components.Placement)
 local Pickup = {}
 
@@ -66,7 +67,7 @@ function Pickup.Pickup(player, target, controllers)
 	if not root or not backpack or not itemPosition then
 		return false, "PlayerUnavailable"
 	end
-	if (root.Position - itemPosition).Magnitude > 5 then
+	if (root.Position - itemPosition).Magnitude > Display.PickupRange then
 		return false, "OutOfRange"
 	end
 	local count = 0
@@ -86,6 +87,15 @@ function Pickup.Pickup(player, target, controllers)
 	end
 	clone:SetAttribute("tool", nil)
 	clone.CanBeDropped = false
+	-- Keep the template's animation children, but not its second switch and remote listener.
+	if (clone:GetAttribute("EquipmentType") or clone.Name) == "Flashlight" then
+		for _, name in { "FlashlightClient", "FlashlightServer" } do
+			local legacy = clone:FindFirstChild(name)
+			if legacy and (legacy:IsA("LocalScript") or legacy:IsA("Script")) then
+				legacy.Enabled = false
+			end
+		end
+	end
 	for _, part in ipairs(clone:GetDescendants()) do
 		if part:IsA("BasePart") then
 			part.Anchored = false

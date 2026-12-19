@@ -45,7 +45,7 @@ function Salt:Step()
 			pile.Part.Color = Color3.fromRGB(160, 160, 150)
 			deps.Evidence:Add("Sound", pile.Part.Position, "Footsteps", 5)
 			if ghost:HasEvidence("Ultraviolet") then
-				deps.Evidence:Add("UV", pile.Part.Position, "Footprint", 30)
+				deps.Evidence:Add("UV", pile.Part.Position, "Footprint", 30, pile.Part)
 			end
 		end
 	end

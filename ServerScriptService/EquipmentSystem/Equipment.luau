@@ -1,6 +1,7 @@
 -- Owns one equipment instance and its reusable components.
 local Charges = require(script.Parent.Components.Charges)
 local Power = require(script.Parent.Components.Power)
+local setLights = require(game.ReplicatedStorage.Shared.EquipmentLights)
 local Equipment = {}
 Equipment.__index = Equipment
 
@@ -13,6 +14,7 @@ function Equipment.new(instance, definition, dependencies, contributor)
 		Holder = nil,
 		Placed = false,
 		NextUse = 0,
+		NextRead = 0,
 		Destroyed = false,
 		Power = Power.new(),
 		Charges = definition.Charges and Charges.new(definition.Charges) or nil,
@@ -44,12 +46,18 @@ function Equipment:Publish()
 	item:SetAttribute("EquipmentId", self.Id)
 	item:SetAttribute("EquipmentType", self.Definition.Id)
 	item:SetAttribute("Tier", self.Definition.Tier)
+	item:SetAttribute("Electronic", self.Definition.Electronic == true)
+	item:SetAttribute("Placeable", self.Definition.Placeable == true)
+	if self.Definition.Id == "UVLight" then
+		item:SetAttribute("UVRange", self.Definition.Range)
+	end
 	item:SetAttribute("Powered", self.Power.Enabled)
 	if self.Definition.Electronic then
-		for _, light in ipairs(item:GetDescendants()) do
-			if light:IsA("Light") or light:IsA("Beam") then
-				light.Enabled = self.Power:IsWorking()
-			end
+		local working = self.Power:IsWorking()
+		if self.LightInstance ~= item or self.LightOutput ~= working then
+			setLights(item, working)
+			self.LightInstance = item
+			self.LightOutput = working
 		end
 	end
 	item:SetAttribute("Interfering", self.Power.Interfering)
@@ -67,24 +75,42 @@ function Equipment:Publish()
 	item:SetAttribute("Charges", self.Charges and self.Charges.Remaining or -1)
 end
 
+function Equipment:TogglePower()
+	if not self.Definition.Electronic then
+		return false, "NoPowerSwitch"
+	end
+	local on = self.Power:Toggle()
+	local handle = self.Instance:FindFirstChild("Handle")
+	local sound = handle and handle:FindFirstChild(on and "ON" or "OFF")
+	if sound and sound:IsA("Sound") then
+		sound:Play()
+	end
+	return true, on and "On" or "Off"
+end
+
 function Equipment:Action(player, action, payload)
 	if self.Destroyed then
 		return false, "Destroyed"
 	end
-	if os.clock() < self.NextUse then
+	local now = os.clock()
+	local reading = action == "Read"
+	if now < (reading and self.NextRead or self.NextUse) then
 		return false, "Cooldown"
 	end
-	self.NextUse = os.clock() + (action == "Read" and 0.4 or self.Definition.Cooldown)
+	local ok, result
 	if action == "Toggle" then
-		if not self.Definition.Electronic then
-			return false, "NoPowerSwitch"
-		end
-		self.Power:Toggle()
-		self:Publish()
-		return true, self.Power.Enabled and "On" or "Off"
+		ok, result = self:TogglePower()
+	else
+		ok, result = self.Behavior:Action(player, action, payload)
 	end
-	local ok, result = self.Behavior:Action(player, action, payload)
-	self:Publish()
+	if ok then
+		if reading then
+			self.NextRead = now + 0.4
+		else
+			self.NextUse = now + self.Definition.Cooldown
+		end
+		self:Publish()
+	end
 	return ok, result
 end
 

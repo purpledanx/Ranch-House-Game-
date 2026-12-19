@@ -4,6 +4,8 @@ local RunService = game:GetService("RunService")
 local Server = script.Parent.Parent
 local Network = require(game.ReplicatedStorage.Modules.Util.Network)
 local Config = require(script.Parent.Config)
+local ContractRules = require(script.Parent.ContractRules)
+local Definitions = require(script.Parent.GhostDefinitions)
 local ToolRuntime = require(Server.EquipmentSystem.ToolRuntime)
 
 local Runtime: { [string]: any } = {
@@ -11,8 +13,79 @@ local Runtime: { [string]: any } = {
 	Equipment = ToolRuntime.new({ Players = Players }),
 	Connections = {},
 	DeadUserIds = {},
+	Guesses = {},
 	Inventory = require(Server.PlayerSystem.InventoryService).new(),
 }
+
+local catalog = {}
+for _, name in ipairs(Definitions.Names) do
+	local definition = Definitions.All[name]
+	local evidence = table.clone(definition.Evidence)
+	if definition.FakeOrbs then
+		table.insert(evidence, "Ghost Orbs")
+	end
+	table.insert(catalog, { Name = name, Evidence = evidence })
+end
+
+local function characterStatus(player: Player)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if humanoid and humanoid.Health <= 0 then
+		Runtime.DeadUserIds[player.UserId] = true
+	end
+	return Runtime.DeadUserIds[player.UserId] == true, humanoid and root
+end
+
+local function isAboard(root: Instance?): boolean
+	if not root or not root:IsA("BasePart") then
+		return false
+	end
+	local room = Runtime.Dependencies.Rooms:GetRoom(root.Position)
+	return room ~= nil and room.Name == "TRUCK"
+end
+
+local function teamStatus(excluded: Player?): ContractRules.Team
+	local team = { Present = 0, Dead = 0, Aboard = 0 }
+	for _, player in ipairs(Players:GetPlayers()) do
+		if player == excluded then
+			continue
+		end
+		team.Present += 1
+		local dead, root = characterStatus(player)
+		if dead then
+			team.Dead += 1
+		elseif isAboard(root) then
+			team.Aboard += 1
+		end
+	end
+	return team
+end
+
+local function phase(): string
+	if Runtime.StartError then
+		return "Unavailable"
+	elseif Runtime.Ended then
+		return "Results"
+	elseif Runtime.Finishing then
+		return "Finishing"
+	elseif Runtime.Started then
+		return "Investigating"
+	end
+	return "Preparing"
+end
+
+local function journal(player: Player, notice: string?)
+	local guess = Runtime.Guesses[player.UserId]
+	local result = Runtime.Ended and Runtime.Result
+	return {
+		Phase = phase(),
+		Guess = guess,
+		Notice = notice,
+		Outcome = result and result.Outcome or nil,
+		Ghost = result and result.Ghost or nil,
+	}
+end
 
 local function initialize()
 	local RoomService = require(Server.WorldSystem.RoomService)
@@ -110,7 +183,15 @@ local function initialize()
 		local function characterAdded(character)
 			task.spawn(function()
 				local humanoid = character:WaitForChild("Humanoid", 10)
-				if humanoid then
+				if
+					humanoid
+					and humanoid:IsA("Humanoid")
+					and not Runtime.Finishing
+					and not Runtime.Ended
+				then
+					if humanoid.Health <= 0 then
+						Runtime.DeadUserIds[player.UserId] = true
+					end
 					table.insert(
 						Runtime.Connections,
 						humanoid.Died:Connect(function()
@@ -153,6 +234,13 @@ local function initialize()
 		Players.PlayerRemoving:Connect(function(player)
 			Runtime.Radio:RemovePlayer(player)
 			deps.Sanity.Curses[player] = nil
+			if Runtime.Started and not Runtime.Finishing and not Runtime.Ended then
+				characterStatus(player)
+				local outcome = ContractRules.Outcome(teamStatus(player), false)
+				if outcome then
+					Runtime.EndRound(outcome)
+				end
+			end
 		end)
 	)
 
@@ -164,6 +252,14 @@ local function initialize()
 			slow += dt
 
 			if elapsed < Config.Tick then
+				return
+			end
+			if not Runtime.Started or Runtime.Finishing or Runtime.Ended then
+				return
+			end
+			local outcome = ContractRules.Outcome(teamStatus(nil), false)
+			if outcome then
+				Runtime.EndRound(outcome)
 				return
 			end
 
@@ -210,7 +306,37 @@ function Runtime.BindNetwork()
 		return
 	end
 	Runtime.NetworkBound = true
+	workspace:SetAttribute("ContractPhase", phase())
 	local requestRates = {}
+
+	Network:BindFunctions({
+		ContractJournal = function(player, action, guess)
+			if action == "Read" then
+				return journal(player), catalog
+			end
+			if not Runtime.Started or Runtime.Finishing or Runtime.Ended then
+				return journal(player, "The contract is not accepting changes.")
+			end
+			local dead, root = characterStatus(player)
+			if dead or not root then
+				return journal(player, "You cannot change the contract right now.")
+			end
+			if action == "Guess" and type(guess) == "string" and Definitions.All[guess] then
+				Runtime.Guesses[player.UserId] = guess
+				return journal(player)
+			elseif action == "Depart" then
+				if
+					not isAboard(root)
+					or ContractRules.Outcome(teamStatus(nil), true) ~= "Departed"
+				then
+					return journal(player, "Every living investigator must be in the truck.")
+				end
+				Runtime.EndRound("Departed")
+				return journal(player)
+			end
+			return journal(player, "Invalid journal request.")
+		end,
+	})
 
 	Network:BindEvents({
 
@@ -219,7 +345,7 @@ function Runtime.BindNetwork()
 		TruckReadings = function() end,
 
 		EquipmentAction = function(player, tool, action, payload)
-			if Runtime.Ended then
+			if Runtime.Finishing or Runtime.Ended then
 				return
 			end
 			local ok, result = Runtime.Equipment:Handle(player, tool, action, payload)
@@ -287,27 +413,28 @@ function Runtime.Start()
 
 	if not ok then
 		Runtime.StartError = result
+		workspace:SetAttribute("ContractPhase", phase())
 		error(result)
 	end
 
 	Runtime.Started = true
+	workspace:SetAttribute("ContractPhase", phase())
 	return Runtime
 end
 
-function Runtime.EndRound()
-	if not Runtime.Started or Runtime.Ended then
+function Runtime.EndRound(outcome: ContractRules.Outcome)
+	if not Runtime.Started or Runtime.Finishing or Runtime.Ended then
 		return
 	end
+	Runtime.Finishing = true
+	workspace:SetAttribute("ContractPhase", phase())
+	local ghostName = Runtime.Ghost.Identity.Name
 
-	local dead = table.clone(Runtime.DeadUserIds)
 	for _, player in ipairs(Players:GetPlayers()) do
-		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-		if not hum or hum.Health <= 0 then
-			dead[player.UserId] = true
-		end
+		characterStatus(player)
 	end
 
-	Runtime.Inventory:Settle(dead)
+	Runtime.Inventory:Settle(Runtime.DeadUserIds)
 	Runtime.Manager:Destroy()
 	Runtime.Truck:Destroy()
 	Runtime.Equipment:Destroy()
@@ -319,18 +446,15 @@ function Runtime.EndRound()
 
 	Runtime.Dependencies.Ghost = nil
 	Runtime.Equipment.Dependencies.Ghost = nil
-	Runtime.Ended = true
 	workspace:SetAttribute("InvestigationStarted", false)
 
 	require(Server.Modules.ServerDataManager).SetValue("GameStarted", false)
+	Runtime.Result = { Outcome = outcome, Ghost = ghostName }
+	Runtime.Ended = true
+	Runtime.Finishing = false
+	workspace:SetAttribute("ContractPhase", phase())
 end
 
 Runtime.Equipment:Start()
-task.defer(function()
-	local ok, message = pcall(Runtime.Start)
-	if not ok then
-		warn("Investigation startup failed: " .. tostring(message))
-	end
-end)
 
 return Runtime

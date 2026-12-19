@@ -10,7 +10,6 @@ function Flashlight:Action(_, action)
 	if action ~= "Use" then
 		return false, "UnsupportedAction"
 	end
-	local on = self.Equipment.Power:Toggle()
-	return true, on and "On" or "Off"
+	return self.Equipment:TogglePower()
 end
 return Flashlight

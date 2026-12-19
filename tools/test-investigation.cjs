@@ -6,6 +6,7 @@ const root = path.resolve(__dirname, '..');
 process.chdir(root);
 const paths = {
     Config: 'ServerScriptService/GhostSystem/Config.luau',
+    ContractRules: 'ServerScriptService/GhostSystem/ContractRules.luau',
     HuntRules: 'ServerScriptService/GhostSystem/HuntRules.luau',
     GhostDefinitions: 'ServerScriptService/GhostSystem/GhostDefinitions.luau',
     GhostMovement: 'ServerScriptService/GhostSystem/GhostMovement.luau',
